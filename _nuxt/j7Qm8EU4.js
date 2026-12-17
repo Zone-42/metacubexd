@@ -1,0 +1,1 @@
+import{Wt as e,or as t,zn as n}from"./DHLd80Ed.js";import{t as r}from"./T2P409Rq.js";var i=n({setup(){if(r){let n=t({link:[]});e(n);let{webManifest:i}=r;if(i){let{href:e,useCredentials:t}=i;t?n.value.link.push({rel:`manifest`,href:e,crossorigin:`use-credentials`}):n.value.link.push({rel:`manifest`,href:e})}}return()=>null}});export{i as default};

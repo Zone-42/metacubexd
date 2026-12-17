@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{ar as e,kn as t}from"./DHLd80Ed.js";function n(){let n=e(new Set);return{isBusy:e=>n.has(e),anyBusy:t(()=>n.size>0),run:async(e,t)=>{if(!n.has(e)){n.add(e);try{await t()}finally{n.delete(e)}}}}}export{n as t};

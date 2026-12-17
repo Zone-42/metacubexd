@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{ir as e,nr as t}from"./DHLd80Ed.js";function n(n){let r=typeof window<`u`?window.metacubexd:void 0,i=r?.isDesktop?r.onBackendInvalidate?.(()=>n()):void 0;return i?(t()&&e(i),i):()=>{}}export{n as t};
