@@ -1,4 +1,5 @@
 export const themes = [
+  'catppuccin-latte',
   'acid',
   'aqua',
   'autumn',

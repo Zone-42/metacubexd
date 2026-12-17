@@ -242,10 +242,10 @@ export function classifyLatency(
 }
 
 const LATENCY_BAND_TEXT_CLASS: Record<LatencyBand, string> = {
-  slow: 'text-red-500',
-  medium: 'text-yellow-500',
-  'not-connected': 'text-gray',
-  good: 'text-green-600',
+  slow: 'text-error',
+  medium: 'text-warning',
+  'not-connected': 'text-base-content/50',
+  good: 'text-success',
 }
 
 export function getLatencyClassName(

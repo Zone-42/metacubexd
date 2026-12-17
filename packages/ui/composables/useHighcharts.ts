@@ -11,9 +11,18 @@ export function loadHighcharts(): Promise<typeof Highcharts> {
   if (!highchartsPromise) {
     highchartsPromise = import('highcharts').then((module) => {
       const hc = module.default
-      // v12 defaults to timezone: 'UTC'. Explicitly set to undefined so
-      // Intl.DateTimeFormat falls back to the browser's local timezone.
-      hc.setOptions({ time: { timezone: undefined } })
+      // v12 defaults to timezone: 'UTC' and overrides SVG font-family with a
+      // hardcoded system stack (missing Twemoji Mozilla flags and custom fonts).
+      // Inherit the active app font stack so charts match UI typography and
+      // render regional-indicator flags cleanly across platforms.
+      hc.setOptions({
+        time: { timezone: undefined },
+        chart: {
+          style: {
+            fontFamily: 'inherit',
+          },
+        },
+      })
       return hc
     })
   }

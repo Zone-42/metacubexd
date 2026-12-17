@@ -7,7 +7,12 @@ const backgroundFileInput = ref<HTMLInputElement>()
 const themeColorTokens = CUSTOM_THEME_TOKENS
 
 const fontOptions = [
-  { label: 'System Default', value: '' },
+  { label: 'Maple Mono NF CN (Default)', value: '' },
+  {
+    label: 'JetBrainsMono Nerd Font',
+    value: "'JetBrainsMonoNL Nerd Font', 'JetBrainsMono Nerd Font'",
+  },
+  { label: 'RobotoMono Nerd Font', value: "'RobotoMono Nerd Font'" },
   { label: 'MiSans', value: "'MiSans'" },
   { label: 'Sarasa UI SC', value: "'Sarasa UI SC'" },
   { label: 'PingFang SC', value: "'PingFang SC'" },

@@ -230,22 +230,22 @@ describe('utils/index', () => {
       HIGH: 500,
     }
 
-    it('returns green for low latency', () => {
-      expect(getLatencyClassName(100, latencyQualityMap)).toBe('text-green-600')
+    it('returns semantic success class for low latency', () => {
+      expect(getLatencyClassName(100, latencyQualityMap)).toBe('text-success')
     })
 
-    it('returns yellow for medium latency', () => {
-      expect(getLatencyClassName(300, latencyQualityMap)).toBe(
-        'text-yellow-500',
+    it('returns semantic warning class for medium latency', () => {
+      expect(getLatencyClassName(300, latencyQualityMap)).toBe('text-warning')
+    })
+
+    it('returns semantic error class for high latency', () => {
+      expect(getLatencyClassName(600, latencyQualityMap)).toBe('text-error')
+    })
+
+    it('returns muted base-content class for not connected', () => {
+      expect(getLatencyClassName(0, latencyQualityMap)).toBe(
+        'text-base-content/50',
       )
-    })
-
-    it('returns red for high latency', () => {
-      expect(getLatencyClassName(600, latencyQualityMap)).toBe('text-red-500')
-    })
-
-    it('returns gray for not connected', () => {
-      expect(getLatencyClassName(0, latencyQualityMap)).toBe('text-gray')
     })
   })
 

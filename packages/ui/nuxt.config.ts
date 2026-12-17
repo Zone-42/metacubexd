@@ -22,7 +22,11 @@ export default defineNuxtConfig({
 
   devtools: { enabled: true },
 
-  css: ['~/assets/css/main.css'],
+  css: [
+    '@fontsource/maple-mono/latin-400.css',
+    '@fontsource/maple-mono/latin-700.css',
+    '~/assets/css/main.css',
+  ],
 
   // CSR mode - disable SSR completely
   ssr: false,
@@ -57,13 +61,7 @@ export default defineNuxtConfig({
   },
 
   // Modules
-  modules: [
-    '@vueuse/nuxt',
-    '@pinia/nuxt',
-    '@nuxtjs/i18n',
-    '@nuxt/fonts',
-    '@vite-pwa/nuxt',
-  ],
+  modules: ['@vueuse/nuxt', '@pinia/nuxt', '@nuxtjs/i18n', '@vite-pwa/nuxt'],
 
   // PWA configuration
   // Restores the PWA support that existed before the Nuxt migration (#1777)
@@ -81,7 +79,7 @@ export default defineNuxtConfig({
       name: 'MetaCubeXD',
       short_name: 'MetaCubeXD',
       description: 'Mihomo Dashboard, The Official One, XD',
-      theme_color: '#000000',
+      theme_color: '#eff1f5',
       icons: [
         { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
         { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
@@ -151,23 +149,6 @@ export default defineNuxtConfig({
     },
   },
 
-  // Fonts configuration - using Ubuntu font
-  fonts: {
-    families: [
-      {
-        name: 'Ubuntu',
-        provider: 'google',
-        weights: [300, 400, 500, 700],
-        styles: ['normal', 'italic'],
-      },
-    ],
-    defaults: {
-      weights: [400, 700],
-      styles: ['normal'],
-      subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext'],
-    },
-  },
-
   // TypeScript configuration
   typescript: {
     strict: true,
@@ -197,7 +178,7 @@ export default defineNuxtConfig({
       viewport:
         'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover',
       title: 'MetaCubeXD',
-      meta: [{ name: 'theme-color', content: '#000000' }],
+      meta: [{ name: 'theme-color', content: '#eff1f5' }],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: 'favicon.svg' },
         // iOS fills any transparent pixels of an apple-touch-icon with black,

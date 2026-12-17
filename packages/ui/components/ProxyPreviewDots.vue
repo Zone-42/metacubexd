@@ -60,32 +60,32 @@ function getDotClass(latency: number | undefined, selected: boolean): string {
 <style scoped>
 /* Good latency */
 .dot-good {
-  background: #16a34a;
+  background: var(--color-success);
 }
 
 .dot-good-selected {
-  background: white;
-  border: 4px solid #16a34a;
+  background: var(--color-base-100);
+  border: 4px solid var(--color-success);
 }
 
 /* Medium latency */
 .dot-medium {
-  background: #eab308;
+  background: var(--color-warning);
 }
 
 .dot-medium-selected {
-  background: white;
-  border: 4px solid #eab308;
+  background: var(--color-base-100);
+  border: 4px solid var(--color-warning);
 }
 
 /* Slow latency */
 .dot-slow {
-  background: #ef4444;
+  background: var(--color-error);
 }
 
 .dot-slow-selected {
-  background: white;
-  border: 4px solid #ef4444;
+  background: var(--color-base-100);
+  border: 4px solid var(--color-error);
 }
 
 /* Not connected - uses CSS variable */
@@ -94,7 +94,7 @@ function getDotClass(latency: number | undefined, selected: boolean): string {
 }
 
 .dot-neutral-selected {
-  background: white;
+  background: var(--color-base-100);
   border: 4px solid var(--color-neutral);
 }
 </style>

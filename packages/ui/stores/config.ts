@@ -23,11 +23,14 @@ import {
 
 export const useConfigStore = defineStore('config', () => {
   // Theme
-  const curTheme = useLocalStorage<(typeof themes)[number]>('theme', 'sunset')
+  const curTheme = useLocalStorage<(typeof themes)[number]>(
+    'theme',
+    'catppuccin-latte',
+  )
   const autoSwitchTheme = useLocalStorage('autoSwitchTheme', false)
   const favDayTheme = useLocalStorage<(typeof themes)[number]>(
     'favDayTheme',
-    'nord',
+    'catppuccin-latte',
   )
   const favNightTheme = useLocalStorage<(typeof themes)[number]>(
     'favNightTheme',
@@ -101,7 +104,7 @@ export const useConfigStore = defineStore('config', () => {
   const autoSwitchEndpoint = useLocalStorage('autoSwitchEndpoint', false)
 
   // Twemoji support
-  const enableTwemoji = useLocalStorage('enableTwemoji', false)
+  const enableTwemoji = useLocalStorage('enableTwemoji', true)
 
   // Sidebar expanded state (PC only)
   const sidebarExpanded = useLocalStorage('sidebarExpanded', false)
@@ -341,11 +344,11 @@ export const useConfigStore = defineStore('config', () => {
   const resetXdConfig = () => {
     autoSwitchTheme.value = false
     autoSwitchEndpoint.value = false
-    enableTwemoji.value = false
+    enableTwemoji.value = true
     useMobileBottomNav.value = true
-    favDayTheme.value = 'nord'
+    favDayTheme.value = 'catppuccin-latte'
     favNightTheme.value = 'sunset'
-    curTheme.value = 'sunset'
+    curTheme.value = 'catppuccin-latte'
     defaultPage.value = 'overview'
     onboardingDismissed.value = false
     enableDataUsageTracking.value = true

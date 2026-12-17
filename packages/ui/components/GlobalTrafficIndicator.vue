@@ -497,21 +497,23 @@ onBeforeUnmount(() => {
   <Teleport v-if="sidebarTargetExists" to="#sidebar-traffic-indicator">
     <div
       v-if="globalStore.latestTraffic"
-      class="w-full cursor-pointer rounded-lg bg-[color-mix(in_oklab,var(--color-base-100)_50%,transparent)] p-2 transition-[background] duration-200 ease-in-out hover:bg-[var(--color-base-100)]"
+      class="w-full cursor-pointer rounded-lg bg-[color-mix(in_oklab,var(--color-base-100)_50%,transparent)] px-0.5 py-1.5 transition-[background] duration-200 ease-in-out hover:bg-[var(--color-base-100)]"
       @click="expandFromHeader"
     >
-      <div class="flex w-full flex-col items-center gap-2 overflow-hidden py-1">
-        <div class="flex flex-col items-center gap-0.5">
+      <div
+        class="flex w-full flex-col items-center gap-1.5 overflow-hidden py-0.5"
+      >
+        <div class="flex max-w-full flex-col items-center gap-0.5">
           <IconArrowDown class="size-3 shrink-0 text-[var(--color-success)]" />
           <span
-            class="font-mono text-[9px] font-medium tracking-tighter whitespace-nowrap"
+            class="font-mono text-[8px] leading-tight font-medium tracking-tighter whitespace-nowrap tabular-nums"
             >{{ formatBytes(downloadSpeed).replace(' ', '') }}/s</span
           >
         </div>
-        <div class="flex flex-col items-center gap-0.5">
+        <div class="flex max-w-full flex-col items-center gap-0.5">
           <IconArrowUp class="size-3 shrink-0 text-[var(--color-info)]" />
           <span
-            class="font-mono text-[9px] font-medium tracking-tighter whitespace-nowrap"
+            class="font-mono text-[8px] leading-tight font-medium tracking-tighter whitespace-nowrap tabular-nums"
             >{{ formatBytes(uploadSpeed).replace(' ', '') }}/s</span
           >
         </div>

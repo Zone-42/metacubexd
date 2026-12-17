@@ -85,15 +85,30 @@ export function useAppearance() {
     ),
   }))
 
-  // Custom font stack: chosen family first, then the default CJK-aware fallback.
+  // Custom font stack: chosen family first, then the default Nerd Font + CJK fallback.
   // This inline stack overrides the .font-twemoji class, so keep Twemoji in front
   // when it is enabled. Its @font-face only covers flag code points.
-  const FONT_FALLBACK = `'Ubuntu', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif`
+  const FONT_FALLBACK = `'Maple Mono NF CN', 'Maple Mono NF', 'Maple Mono', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', ui-monospace, SFMono-Regular, Menlo, monospace`
   const rootFontFamily = computed(() => {
     if (!configStore.fontFamily) return ''
     const stack = `${configStore.fontFamily}, ${FONT_FALLBACK}`
     return configStore.enableTwemoji ? `'Twemoji Mozilla', ${stack}` : stack
   })
+
+  // Apply / remove custom font tokens on <html> so font-mono elements and
+  // <Teleport to="body"> overlays also follow the runtime font selection.
+  function applyCustomFontTokens() {
+    if (!import.meta.client || typeof document === 'undefined') return
+    const root = document.documentElement
+    if (configStore.fontFamily) {
+      const stack = `${configStore.fontFamily}, ${FONT_FALLBACK}`
+      root.style.setProperty('--font-sans', stack)
+      root.style.setProperty('--font-mono', stack)
+    } else {
+      root.style.removeProperty('--font-sans')
+      root.style.removeProperty('--font-mono')
+    }
+  }
 
   // Apply / remove custom theme color overrides on <html>.
   function applyCustomThemeColors() {
@@ -123,6 +138,9 @@ export function useAppearance() {
         applyCustomThemeColors,
         { deep: true, immediate: true },
       )
+      watch(() => configStore.fontFamily, applyCustomFontTokens, {
+        immediate: true,
+      })
     })
   }
 
