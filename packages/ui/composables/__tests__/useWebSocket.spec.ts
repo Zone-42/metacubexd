@@ -413,6 +413,30 @@ describe('composables/useWebSocket', () => {
       ])
       scope.stop()
     })
+
+    it('skips initial zero-byte memory samples in chart history while plotting steady non-zero ticks', () => {
+      mockRoute.path = '/overview'
+      const scope = effectScope()
+      scope.run(() => useBackendWebSocket().connect())
+
+      const memorySocket = openSockets().find(
+        (s) => new URL(s.url).pathname === '/memory',
+      )!
+      memorySocket.onmessage?.({
+        data: '{"inuse":0,"oslimit":0}',
+      } as MessageEvent<string>)
+      expect(mockGlobalStore.addMemoryDataPoint).not.toHaveBeenCalled()
+
+      memorySocket.onmessage?.({
+        data: '{"inuse":41943040,"oslimit":0}',
+      } as MessageEvent<string>)
+      memorySocket.onmessage?.({
+        data: '{"inuse":41943040,"oslimit":0}',
+      } as MessageEvent<string>)
+      expect(mockGlobalStore.addMemoryDataPoint).toHaveBeenCalledTimes(2)
+      expect(mockGlobalStore.setLatestMemory).toHaveBeenCalledTimes(3)
+      scope.stop()
+    })
   })
 
   describe('desktop kernel-control gating', () => {

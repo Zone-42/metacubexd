@@ -70,13 +70,13 @@ onUnmounted(() => {
           v-if="isOpen"
           ref="floating"
           :style="floatingStyles"
-          class="z-70 w-60 overflow-visible rounded-xl shadow-lg"
+          class="z-70 w-60 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 shadow-lg"
         >
           <div
-            class="flex items-center border-b border-base-content/8 bg-base-200/60 px-3 py-2"
+            class="flex items-center border-b border-base-content/10 bg-base-200 px-3 py-2"
           >
             <span
-              class="text-[0.6875rem] font-semibold tracking-[0.05em] text-base-content/50 uppercase"
+              class="text-[0.6875rem] font-semibold tracking-[0.05em] text-base-content/60 uppercase"
             >
               Theme
             </span>

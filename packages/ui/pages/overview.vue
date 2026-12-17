@@ -334,6 +334,30 @@ let prevMemoryTime = globalStore.memoryChartHistory.at(-1)?.[0] ?? 0
 
 let prevConnectionsTime = globalStore.connectionCountHistory.at(-1)?.[0] ?? 0
 
+// Seed charts from raw store history once Highcharts finishes async mount so
+// early ticks arriving during lazy load are never missed.
+function onTrafficChartReady(ref: ChartRef) {
+  if (globalStore.trafficChartHistory.download.length > 0) {
+    ref.setSeriesData(0, [...globalStore.trafficChartHistory.download])
+    ref.setSeriesData(1, [...globalStore.trafficChartHistory.upload])
+    prevTrafficTime = globalStore.trafficChartHistory.download.at(-1)?.[0] ?? 0
+  }
+}
+
+function onMemoryChartReady(ref: ChartRef) {
+  if (globalStore.memoryChartHistory.length > 0) {
+    ref.setSeriesData(0, [...globalStore.memoryChartHistory])
+    prevMemoryTime = globalStore.memoryChartHistory.at(-1)?.[0] ?? 0
+  }
+}
+
+function onConnectionsChartReady(ref: ChartRef) {
+  if (globalStore.connectionCountHistory.length > 0) {
+    ref.setSeriesData(0, [...globalStore.connectionCountHistory])
+    prevConnectionsTime = globalStore.connectionCountHistory.at(-1)?.[0] ?? 0
+  }
+}
+
 // Watch for traffic updates and add to chart (paused when tab is hidden)
 watch(
   () => globalStore.latestTraffic,
@@ -355,17 +379,18 @@ watch(
   },
 )
 
-// Watch for memory updates and add to chart (paused when tab is hidden)
+// Watch object ref (not primitive .inuse) so steady-state identical memory
+// readings still plot at 1Hz instead of stalling on a 1-point invisible line.
 watch(
-  () => globalStore.latestMemory?.inuse,
+  () => globalStore.latestMemory,
   (newMemory) => {
     if (documentVisibility.value === 'hidden') return
-    if (newMemory && memoryChartRef.value?.chartRef) {
+    if (newMemory && newMemory.inuse > 0 && memoryChartRef.value?.chartRef) {
       const time = Date.now()
 
       // Only add points if time has advanced (prevents duplicate points on remount)
       if (time > prevMemoryTime) {
-        memoryChartRef.value.chartRef.addPoint(0, time, newMemory)
+        memoryChartRef.value.chartRef.addPoint(0, time, newMemory.inuse)
         // Data points are now added by WebSocket handler in useWebSocket.ts
         prevMemoryTime = time
       }
@@ -373,11 +398,13 @@ watch(
   },
 )
 
-// Watch for connection count updates and add to chart (paused when tab is hidden)
+// Watch object ref (not primitive .length) so constant active connection
+// counts still plot at 1Hz instead of stalling.
 watch(
-  () => connectionsStore.latestConnectionMsg?.connections?.length,
-  (newCount) => {
+  () => connectionsStore.latestConnectionMsg,
+  (wsMsg) => {
     if (documentVisibility.value === 'hidden') return
+    const newCount = wsMsg?.connections?.length
     if (newCount !== undefined && connectionsChartRef.value?.chartRef) {
       const time = Date.now()
 
@@ -579,6 +606,7 @@ watch(documentVisibility, (visibility) => {
           :initial-data="trafficInitialData"
           :is-loading="!globalStore.latestTraffic"
           is-rate
+          @chart-ready="onTrafficChartReady"
         />
       </div>
 
@@ -599,7 +627,10 @@ watch(documentVisibility, (visibility) => {
           :title="t('memory')"
           :series-config="memorySeriesConfig"
           :initial-data="memoryInitialData"
-          :is-loading="!globalStore.latestMemory"
+          :is-loading="
+            !globalStore.latestMemory || globalStore.latestMemory.inuse <= 0
+          "
+          @chart-ready="onMemoryChartReady"
         />
       </div>
 
@@ -613,6 +644,7 @@ watch(documentVisibility, (visibility) => {
           :initial-data="connectionsInitialData"
           :is-loading="!connectionsStore.latestConnectionMsg"
           value-mode="number"
+          @chart-ready="onConnectionsChartReady"
         />
       </div>
 

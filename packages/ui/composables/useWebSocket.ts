@@ -304,7 +304,9 @@ export function useBackendWebSocket() {
             if (isDocumentHidden.value) return
             const memoryData = data as MemoryData
             globalStore.setLatestMemory(memoryData)
-            globalStore.addMemoryDataPoint(Date.now(), memoryData.inuse)
+            if (memoryData.inuse > 0) {
+              globalStore.addMemoryDataPoint(Date.now(), memoryData.inuse)
+            }
           },
           (ws) => {
             if (memoryWs === ws) memoryWs = null

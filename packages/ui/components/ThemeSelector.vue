@@ -108,7 +108,7 @@ onUnmounted(() => {
           v-if="isOpen"
           ref="floating"
           :style="floatingStyles"
-          class="z-70 overflow-visible rounded-xl shadow-lg"
+          class="z-70 overflow-hidden rounded-xl border border-base-content/10 bg-base-200 shadow-lg"
         >
           <ThemeList
             :model-value="props.modelValue"
