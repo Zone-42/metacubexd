@@ -340,7 +340,10 @@ importers:
       '@floating-ui/vue':
         specifier: 'catalog:'
         version: 2.0.1(vue@3.5.47(@typescript/typescript6@6.0.2))
-      '@fontsource/maple-mono':
+      '@fontsource-variable/google-sans-flex':
+        specifier: ^5.3.5
+        version: 5.3.5
+      '@fontsource-variable/roboto-mono':
         specifier: ^5.3.1
         version: 5.3.1
       '@metacubexd/config-editor':
@@ -1242,8 +1245,11 @@ packages:
     peerDependencies:
       vue: '>=3.3.0'
 
-  '@fontsource/maple-mono@5.3.1':
-    resolution: {integrity: sha512-gbUpD7d6uPjwp/yoMRNsKZKTK9MLmt1kNvJGdKmlgT3fdzBZ01oDzCaps4suvgXj2HhIChdocD3ZXgXTDeePHQ==}
+  '@fontsource-variable/google-sans-flex@5.3.5':
+    resolution: {integrity: sha512-M+OUgwQEUT/v24G9hBqaBH0VmGjCiKZA7ecv3lMoaVXf4QXk7fjoIPmkIdWyascy/mGNCGeyAm7zqoPdzcxPIg==}
+
+  '@fontsource-variable/roboto-mono@5.3.1':
+    resolution: {integrity: sha512-i+PJzeOpP5jZz02xSLYSW/plI1G7AVal17ar4w4JIjVb7QupvZx4sU4UWThE+7JhvmVYlYfb25SJgKLyHuR7HA==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -9598,7 +9604,9 @@ snapshots:
       '@floating-ui/utils': 0.2.12
       vue: 3.5.47(@typescript/typescript6@6.0.2)
 
-  '@fontsource/maple-mono@5.3.1': {}
+  '@fontsource-variable/google-sans-flex@5.3.5': {}
+
+  '@fontsource-variable/roboto-mono@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:

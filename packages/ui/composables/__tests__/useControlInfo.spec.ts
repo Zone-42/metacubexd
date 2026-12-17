@@ -63,4 +63,24 @@ describe('composables/useControlInfo', () => {
     await vi.waitUntil(() => useControlInfo().ready.value)
     expect(getInfo).toHaveBeenCalledTimes(1)
   })
+
+  it('skips /info probe in static web mode without control bridge or token', async () => {
+    const prevConfig = window.__METACUBEXD_CONFIG__
+    window.__METACUBEXD_CONFIG__ = {
+      defaultBackendURL: '',
+      githubToken: '',
+      staticWeb: true,
+    }
+    try {
+      const useControlInfo = await freshUseControlInfo()
+      const { hasAgent, features, hasFeature, ready } = useControlInfo()
+      expect(ready.value).toBe(true)
+      expect(hasAgent.value).toBe(false)
+      expect(features.value).toEqual([])
+      expect(hasFeature('kernel-control')).toBe(false)
+      expect(getInfo).not.toHaveBeenCalled()
+    } finally {
+      window.__METACUBEXD_CONFIG__ = prevConfig
+    }
+  })
 })

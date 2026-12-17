@@ -9,9 +9,23 @@ const info = ref<ControlInfo | null>(null)
 const ready = ref(false)
 let started = false
 
+function isStaticWebWithoutControl(): boolean {
+  if (typeof window === 'undefined') return false
+  if (window.metacubexd?.control?.base) return false
+  const cfg = window.__METACUBEXD_CONFIG__
+  return cfg?.staticWeb === true && !cfg.controlToken
+}
+
 function probe() {
   if (started) return
   started = true
+  if (isStaticWebWithoutControl()) {
+    hasAgent.value = false
+    features.value = []
+    info.value = null
+    ready.value = true
+    return
+  }
   const api = useControlApi()
   api
     .getInfo()

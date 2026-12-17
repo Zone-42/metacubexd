@@ -489,7 +489,7 @@ async function openFullEditor() {
             }"
           >
             <div
-              v-for="(item, index) in virtualRulesWithData"
+              v-for="item in virtualRulesWithData"
               :key="item.data.index"
               class="pb-2"
               :style="{
@@ -502,8 +502,7 @@ async function openFullEditor() {
               }"
             >
               <div
-                class="animate-fade-slide-in h-full rounded-xl border border-base-content/8 bg-base-200/60 backdrop-blur-xs transition-all duration-200 hover:border-primary/25 hover:shadow-[0_4px_12px] hover:shadow-primary/8"
-                :style="{ animationDelay: `${(index % 10) * 30}ms` }"
+                class="h-full rounded-xl border border-base-content/8 bg-base-200 transition-colors duration-150 hover:border-primary/25 hover:shadow-[0_4px_12px] hover:shadow-primary/8"
               >
                 <div
                   class="flex h-full flex-col justify-center gap-1.5 px-4 py-2.5"
@@ -603,7 +602,7 @@ async function openFullEditor() {
           }"
         >
           <div
-            v-for="(item, index) in virtualProvidersWithData"
+            v-for="item in virtualProvidersWithData"
             :key="`${item.data.name}`"
             class="pb-2"
             :style="{
@@ -616,8 +615,7 @@ async function openFullEditor() {
             }"
           >
             <div
-              class="animate-fade-slide-in h-full rounded-xl border border-base-content/8 bg-linear-to-br from-base-200/60 to-secondary/5 backdrop-blur-xs transition-all duration-200 hover:border-primary/25 hover:shadow-[0_4px_12px] hover:shadow-primary/8"
-              :style="{ animationDelay: `${(index % 10) * 30}ms` }"
+              class="h-full rounded-xl border border-base-content/8 bg-base-200 transition-colors duration-150 hover:border-primary/25 hover:shadow-[0_4px_12px] hover:shadow-primary/8"
             >
               <div class="p-3.5 px-4">
                 <div class="flex items-start justify-between gap-3">

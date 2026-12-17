@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, nextTick, reactive } from 'vue'
 import { useBackendWebSocket } from '../useWebSocket'
 
@@ -30,6 +30,10 @@ class MockWebSocket {
   }
 }
 
+const mockRoute = reactive({
+  path: '/overview',
+})
+
 const mockEndpointStore = reactive({
   selectedEndpoint: 'endpoint-a',
   currentEndpoint: {
@@ -42,34 +46,42 @@ const mockEndpointStore = reactive({
 })
 
 const mockConnectionsStore = {
+  wsConnected: false,
+  setWsConnected: vi.fn((connected: boolean) => {
+    mockConnectionsStore.wsConnected = connected
+  }),
   updateFromWsMsg: vi.fn(),
 }
 
-const mockGlobalStore = {
+const mockGlobalStore = reactive({
+  trafficIndicatorExpanded: false,
   setLatestTraffic: vi.fn(),
   setLatestMemory: vi.fn(),
   addTrafficDataPoint: vi.fn(),
   addMemoryDataPoint: vi.fn(),
   addConnectionCountDataPoint: vi.fn(),
   clearChartHistory: vi.fn(),
-}
+})
 
 const mockLogsStore = {
   addLog: vi.fn(),
   clearLogs: vi.fn(),
 }
 
-const mockConfigStore = {
+const mockConfigStore = reactive({
   logLevel: 'info',
-}
+  sidebarExpanded: false,
+  enableDataUsageTracking: false,
+})
 
 // Kernel-control gating (desktop). Defaults below (set in beforeEach) keep the
 // composable in "web dashboard" mode — no kernel-control feature — so the
-// existing always-connect/always-reconnect tests are unaffected.
+// existing connect/reconnect tests are unaffected.
 let mockHasFeature: (f: string) => boolean = () => false
 let mockKernelState: { status?: string } | null = null
 
 vi.stubGlobal('WebSocket', MockWebSocket)
+vi.stubGlobal('useRoute', () => mockRoute)
 vi.stubGlobal('useEndpointStore', () => mockEndpointStore)
 vi.stubGlobal('useConnectionsStore', () => mockConnectionsStore)
 vi.stubGlobal('useGlobalStore', () => mockGlobalStore)
@@ -86,6 +98,22 @@ vi.stubGlobal('useKernelStore', () => ({
   },
 }))
 
+function setDocumentVisibility(state: 'visible' | 'hidden') {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    value: state,
+  })
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
+function socketPaths(sockets: MockWebSocket[] = MockWebSocket.instances) {
+  return sockets.map((s) => new URL(s.url).pathname)
+}
+
+function openSockets() {
+  return MockWebSocket.instances.filter((s) => s.close.mock.calls.length === 0)
+}
+
 describe('composables/useWebSocket', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -93,11 +121,22 @@ describe('composables/useWebSocket', () => {
     mockUseMockMode.mockReturnValue(false)
     mockHasFeature = () => false
     mockKernelState = null
+    mockRoute.path = '/overview'
+    mockConfigStore.logLevel = 'info'
+    mockConfigStore.sidebarExpanded = false
+    mockConfigStore.enableDataUsageTracking = false
+    mockGlobalStore.trafficIndicatorExpanded = false
+    mockConnectionsStore.wsConnected = false
     mockEndpointStore.selectedEndpoint = 'endpoint-a'
     mockEndpointStore.currentEndpoint = {
       url: 'http://localhost:9090',
       secret: 'secret',
     }
+    setDocumentVisibility('visible')
+  })
+
+  afterEach(() => {
+    setDocumentVisibility('visible')
   })
 
   it('closes existing sockets before reconnecting', () => {
@@ -108,11 +147,12 @@ describe('composables/useWebSocket', () => {
 
     connect()
 
-    expect(firstSockets).toHaveLength(4)
+    // On /overview: /connections, /traffic, /memory (3 sockets; /logs stays closed)
+    expect(firstSockets).toHaveLength(3)
     for (const socket of firstSockets) {
       expect(socket.close).toHaveBeenCalledTimes(1)
     }
-    expect(MockWebSocket.instances).toHaveLength(8)
+    expect(MockWebSocket.instances).toHaveLength(6)
   })
 
   it('closes sockets when the owning effect scope is disposed', () => {
@@ -127,7 +167,7 @@ describe('composables/useWebSocket', () => {
 
     scope.stop()
 
-    expect(firstSockets).toHaveLength(4)
+    expect(firstSockets).toHaveLength(3)
     for (const socket of firstSockets) {
       expect(socket.close).toHaveBeenCalledTimes(1)
     }
@@ -135,6 +175,7 @@ describe('composables/useWebSocket', () => {
 
   it('does not create a logs socket when reconnecting logs in mock mode', () => {
     mockUseMockMode.mockReturnValue(true)
+    mockRoute.path = '/logs'
 
     const { reconnectLogs } = useBackendWebSocket()
     reconnectLogs()
@@ -160,18 +201,18 @@ describe('composables/useWebSocket', () => {
       expect(mockConnectionsStore.updateFromWsMsg).not.toHaveBeenCalled()
       await nextTick()
 
-      expect(MockWebSocket.instances).toHaveLength(8)
+      expect(MockWebSocket.instances).toHaveLength(6)
       for (const socket of previous) expect(socket.close).toHaveBeenCalledOnce()
       expect(mockGlobalStore.setLatestTraffic).toHaveBeenCalledWith(null)
       expect(mockGlobalStore.setLatestMemory).toHaveBeenCalledWith(null)
       expect(mockGlobalStore.clearChartHistory).toHaveBeenCalledOnce()
       expect(mockLogsStore.clearLogs).toHaveBeenCalledOnce()
       if (field === 'url')
-        expect(MockWebSocket.instances[4]!.url).toContain(
+        expect(MockWebSocket.instances[3]!.url).toContain(
           'ws://other.invalid:9090/',
         )
       if (field === 'secret')
-        expect(MockWebSocket.instances[4]!.url).toContain('token=rotated')
+        expect(MockWebSocket.instances[3]!.url).toContain('token=rotated')
       oldMessage?.({ data: '{"connections":[]}' } as MessageEvent<string>)
       oldClose?.(new Event('close'))
       expect(mockConnectionsStore.updateFromWsMsg).not.toHaveBeenCalled()
@@ -188,7 +229,7 @@ describe('composables/useWebSocket', () => {
     })
     mockEndpointStore.selectedEndpoint = 'endpoint-b'
     await nextTick()
-    expect(MockWebSocket.instances).toHaveLength(4)
+    expect(MockWebSocket.instances).toHaveLength(3)
     scope.stop()
   })
 
@@ -208,18 +249,18 @@ describe('composables/useWebSocket', () => {
 
     const { connect } = useBackendWebSocket()
     connect()
-    expect(MockWebSocket.instances).toHaveLength(4)
+    expect(MockWebSocket.instances).toHaveLength(3)
 
-    // The backend restarting drops every socket at once.
+    // The backend restarting drops every open socket at once.
     for (const socket of [...MockWebSocket.instances]) {
       socket.onclose?.(new Event('close'))
     }
 
-    // Debounced into a single reconnect that rebuilds all four sockets
+    // Debounced into a single reconnect that rebuilds the active sockets
     // (3000ms RECONNECT_DELAY; advance past it).
     await vi.advanceTimersByTimeAsync(4000)
 
-    expect(MockWebSocket.instances).toHaveLength(8)
+    expect(MockWebSocket.instances).toHaveLength(6)
 
     vi.useRealTimers()
   })
@@ -238,9 +279,140 @@ describe('composables/useWebSocket', () => {
     }
     await vi.advanceTimersByTimeAsync(4000)
 
-    expect(MockWebSocket.instances).toHaveLength(4)
+    expect(MockWebSocket.instances).toHaveLength(3)
 
     vi.useRealTimers()
+  })
+
+  describe('route-scoped lazy WebSockets & visibility gate', () => {
+    it('opens ONLY /traffic on /proxies when data usage tracking and sidebar are off', () => {
+      mockRoute.path = '/proxies'
+      const scope = effectScope()
+      scope.run(() => useBackendWebSocket().connect())
+
+      expect(socketPaths(openSockets())).toEqual(['/traffic'])
+      expect(mockConnectionsStore.wsConnected).toBe(false)
+      scope.stop()
+    })
+
+    it('opens /logs only on /logs and closes it cleanly when leaving', async () => {
+      mockRoute.path = '/proxies'
+      const scope = effectScope()
+      scope.run(() => useBackendWebSocket().connect())
+      expect(socketPaths(openSockets())).toEqual(['/traffic'])
+
+      mockRoute.path = '/logs'
+      await nextTick()
+      expect(socketPaths(openSockets())).toEqual(['/traffic', '/logs'])
+
+      mockRoute.path = '/proxies'
+      await nextTick()
+      expect(socketPaths(openSockets())).toEqual(['/traffic'])
+      // /traffic was kept open across route changes without reopening
+      expect(socketPaths()).toEqual(['/traffic', '/logs'])
+      scope.stop()
+    })
+
+    it('reconnectLogs only connects while on /logs', async () => {
+      mockRoute.path = '/proxies'
+      const scope = effectScope()
+      let reconnectLogs!: () => void
+      scope.run(() => {
+        const ws = useBackendWebSocket()
+        reconnectLogs = ws.reconnectLogs
+        ws.connect()
+      })
+
+      reconnectLogs()
+      expect(socketPaths(openSockets())).toEqual(['/traffic'])
+
+      mockRoute.path = '/logs'
+      await nextTick()
+      mockConfigStore.logLevel = 'debug'
+      reconnectLogs()
+      expect(socketPaths(openSockets())).toEqual(['/traffic', '/logs'])
+      expect(openSockets()[1]!.url).toContain('level=debug')
+      scope.stop()
+    })
+
+    it('opens /memory on /overview or when sidebar is expanded', async () => {
+      mockRoute.path = '/proxies'
+      const scope = effectScope()
+      scope.run(() => useBackendWebSocket().connect())
+      expect(socketPaths(openSockets())).toEqual(['/traffic'])
+
+      mockConfigStore.sidebarExpanded = true
+      await nextTick()
+      expect(socketPaths(openSockets())).toEqual(['/traffic', '/memory'])
+
+      mockConfigStore.sidebarExpanded = false
+      await nextTick()
+      expect(socketPaths(openSockets())).toEqual(['/traffic'])
+
+      mockRoute.path = '/overview'
+      await nextTick()
+      expect(socketPaths(openSockets()).sort()).toEqual([
+        '/connections',
+        '/memory',
+        '/traffic',
+      ])
+      scope.stop()
+    })
+
+    it('opens /connections on /connections, /traffic, /data-usage, or when enableDataUsageTracking is true', async () => {
+      mockRoute.path = '/proxies'
+      const scope = effectScope()
+      scope.run(() => useBackendWebSocket().connect())
+      expect(socketPaths(openSockets())).toEqual(['/traffic'])
+
+      for (const path of ['/connections', '/traffic', '/data-usage']) {
+        mockRoute.path = path
+        await nextTick()
+        expect(socketPaths(openSockets()).sort()).toEqual([
+          '/connections',
+          '/traffic',
+        ])
+        expect(mockConnectionsStore.wsConnected).toBe(true)
+
+        mockRoute.path = '/proxies'
+        await nextTick()
+        expect(socketPaths(openSockets())).toEqual(['/traffic'])
+        expect(mockConnectionsStore.wsConnected).toBe(false)
+      }
+
+      mockConfigStore.enableDataUsageTracking = true
+      await nextTick()
+      expect(socketPaths(openSockets()).sort()).toEqual([
+        '/connections',
+        '/traffic',
+      ])
+      expect(mockConnectionsStore.wsConnected).toBe(true)
+      scope.stop()
+    })
+
+    it('pauses non-tracking streams when document is hidden and resumes when visible', async () => {
+      mockRoute.path = '/overview'
+      const scope = effectScope()
+      scope.run(() => useBackendWebSocket().connect())
+      expect(socketPaths(openSockets()).sort()).toEqual([
+        '/connections',
+        '/memory',
+        '/traffic',
+      ])
+
+      setDocumentVisibility('hidden')
+      await nextTick()
+      expect(openSockets()).toHaveLength(0)
+
+      setDocumentVisibility('visible')
+      await nextTick()
+      expect(socketPaths(openSockets()).sort()).toEqual([
+        '/connections',
+        '/memory',
+        '/traffic',
+      ])
+      scope.stop()
+    })
   })
 
   describe('desktop kernel-control gating', () => {
@@ -259,6 +431,7 @@ describe('composables/useWebSocket', () => {
     it('opens no logs socket via reconnectLogs while the kernel is stopped', () => {
       mockHasFeature = (f) => f === 'kernel-control'
       mockKernelState = { status: 'stopped' }
+      mockRoute.path = '/logs'
 
       const { reconnectLogs } = useBackendWebSocket()
       reconnectLogs()
@@ -273,7 +446,7 @@ describe('composables/useWebSocket', () => {
       const { connect } = useBackendWebSocket()
       connect()
 
-      expect(MockWebSocket.instances).toHaveLength(4)
+      expect(MockWebSocket.instances).toHaveLength(3)
     })
 
     it('does not reconnect once the kernel has stopped', async () => {
@@ -283,7 +456,7 @@ describe('composables/useWebSocket', () => {
 
       const { connect } = useBackendWebSocket()
       connect()
-      expect(MockWebSocket.instances).toHaveLength(4)
+      expect(MockWebSocket.instances).toHaveLength(3)
 
       // Kernel stops: its API port closes, dropping every socket.
       mockKernelState = { status: 'stopped' }
@@ -293,7 +466,7 @@ describe('composables/useWebSocket', () => {
       await vi.advanceTimersByTimeAsync(4000)
 
       // No reconnect attempt while the kernel is down.
-      expect(MockWebSocket.instances).toHaveLength(4)
+      expect(MockWebSocket.instances).toHaveLength(3)
 
       vi.useRealTimers()
     })

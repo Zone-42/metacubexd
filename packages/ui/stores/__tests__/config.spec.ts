@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
+import { themes } from '~/constants'
 import { useConfigStore } from '../config'
 
 const localStorageMock = (() => {
@@ -108,5 +109,71 @@ describe('resolveLatencyTestUrl (latencyTestUrlSource, #2082)', () => {
       store.urlForLatencyTest,
     )
     expect(store.resolveLatencyTestUrl(null)).toBe(store.urlForLatencyTest)
+  })
+})
+
+describe('curated themes & performance-first defaults', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    localStorageMock.clear()
+  })
+
+  it('ships only the 4 curated Google & GitHub themes with Google Light as default', () => {
+    expect(themes).toEqual([
+      'google-light',
+      'github-light',
+      'google-dark',
+      'github-dark',
+    ])
+
+    const store = useConfigStore()
+    expect(store.curTheme).toBe('google-light')
+    expect(store.favDayTheme).toBe('google-light')
+    expect(store.favNightTheme).toBe('google-dark')
+    expect(store.defaultPage).toBe('proxies')
+    expect(store.enableDataUsageTracking).toBe(false)
+  })
+
+  it('migrates retired legacy themes cleanly', () => {
+    localStorage.setItem('theme', 'catppuccin-latte')
+    localStorage.setItem('favDayTheme', 'catppuccin-latte')
+    localStorage.setItem('favNightTheme', 'sunset')
+
+    const store = useConfigStore()
+    expect(store.curTheme).toBe('google-light')
+    expect(store.favDayTheme).toBe('google-light')
+    expect(store.favNightTheme).toBe('google-dark')
+  })
+
+  it('migrates retired dark themes to google-dark', () => {
+    localStorage.setItem('theme', 'sunset')
+
+    const store = useConfigStore()
+    expect(store.curTheme).toBe('google-dark')
+  })
+
+  it('keeps proxy search queries in-memory without writing localStorage', async () => {
+    const store = useConfigStore()
+    store.proxiesGroupNameFilter = 'jp'
+    store.proxyGroupSearchQueries.PROXY = 'tokyo'
+    await nextTick()
+
+    expect(localStorage.getItem('proxiesGroupNameFilter')).toBeNull()
+    expect(localStorage.getItem('proxyGroupSearchQueries')).toBeNull()
+  })
+
+  it('restores performance-first defaults in resetXdConfig', () => {
+    const store = useConfigStore()
+    store.curTheme = 'github-dark'
+    store.defaultPage = 'overview'
+    store.enableDataUsageTracking = true
+
+    store.resetXdConfig()
+
+    expect(store.curTheme).toBe('google-light')
+    expect(store.favDayTheme).toBe('google-light')
+    expect(store.favNightTheme).toBe('google-dark')
+    expect(store.defaultPage).toBe('proxies')
+    expect(store.enableDataUsageTracking).toBe(false)
   })
 })

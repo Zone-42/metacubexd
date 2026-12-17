@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { IconCheck } from '@tabler/icons-vue'
 import { nextTick, onMounted, ref } from 'vue'
-import { themes } from '~/constants'
+import { THEME_LABELS, themes } from '~/constants'
 
 interface Props {
   modelValue: (typeof themes)[number]
@@ -21,9 +21,9 @@ interface ThemePreviewColors {
 }
 
 const fallbackColors: ThemePreviewColors = {
-  base: '#1f2937',
-  primary: '#570df8',
-  content: '#f3f4f6',
+  base: '#ffffff',
+  primary: '#1a73e8',
+  content: '#1f1f1f',
 }
 
 const listRef = ref<HTMLElement | null>(null)
@@ -106,9 +106,9 @@ function selectTheme(theme: (typeof themes)[number]) {
           />
         </span>
         <span
-          class="flex-1 text-left text-base-content capitalize"
+          class="flex-1 text-left text-base-content"
           :class="{ 'text-primary': props.modelValue === theme }"
-          >{{ theme }}</span
+          >{{ THEME_LABELS[theme] ?? theme }}</span
         >
         <IconCheck
           v-if="props.modelValue === theme"

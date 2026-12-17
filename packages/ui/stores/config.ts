@@ -1,4 +1,3 @@
-import type { themes } from '~/constants'
 import type {
   ConnectionsTableColumnOrder,
   ConnectionsTableColumnVisibility,
@@ -19,23 +18,52 @@ import {
   PROXIES_PREVIEW_TYPE,
   RULES_ORDERING_TYPE,
   TAILWINDCSS_SIZE,
+  themes,
 } from '~/constants'
 
 export const useConfigStore = defineStore('config', () => {
   // Theme
   const curTheme = useLocalStorage<(typeof themes)[number]>(
     'theme',
-    'catppuccin-latte',
+    'google-light',
   )
   const autoSwitchTheme = useLocalStorage('autoSwitchTheme', false)
   const favDayTheme = useLocalStorage<(typeof themes)[number]>(
     'favDayTheme',
-    'catppuccin-latte',
+    'google-light',
   )
   const favNightTheme = useLocalStorage<(typeof themes)[number]>(
     'favNightTheme',
-    'sunset',
+    'google-dark',
   )
+  // Migrate retired/removed themes cleanly so persisted legacy preferences
+  // never leave the UI with an undefined [data-theme] token set.
+  const validThemes = new Set<string>(themes)
+  const darkLegacyThemes = new Set([
+    'sunset',
+    'dark',
+    'night',
+    'dim',
+    'dracula',
+    'black',
+    'business',
+    'coffee',
+    'forest',
+    'halloween',
+    'luxury',
+    'synthwave',
+  ])
+  if (!validThemes.has(curTheme.value)) {
+    curTheme.value = darkLegacyThemes.has(curTheme.value)
+      ? 'google-dark'
+      : 'google-light'
+  }
+  if (!validThemes.has(favDayTheme.value)) {
+    favDayTheme.value = 'google-light'
+  }
+  if (!validThemes.has(favNightTheme.value)) {
+    favNightTheme.value = 'google-dark'
+  }
 
   // Proxies settings
   const proxiesPreviewType = useLocalStorage<PROXIES_PREVIEW_TYPE>(
@@ -113,7 +141,7 @@ export const useConfigStore = defineStore('config', () => {
   const useMobileBottomNav = useLocalStorage('useMobileBottomNav', true)
 
   // Default start page
-  const defaultPage = useLocalStorage('defaultPage', 'overview')
+  const defaultPage = useLocalStorage('defaultPage', 'proxies')
 
   // First-run onboarding (desktop/server agent mode only). Set true once the
   // user completes OR skips the welcome wizard so it never reappears. The
@@ -189,24 +217,19 @@ export const useConfigStore = defineStore('config', () => {
   // Overview settings
   const showNetworkTopology = useLocalStorage('showNetworkTopology', false)
 
-  // Data usage tracking. When enabled, every connections WebSocket message is
-  // diffed per-connection and buffered into IndexedDB so the Data Usage page
-  // can show historical stats. This is a metacubexd-only feature that runs on
-  // EVERY page (the connections socket is global); turning it off removes the
-  // largest piece of per-second background work for users who don't need it.
+  // Data usage tracking. Off by default so the /connections WebSocket stays
+  // closed outside connection/overview/traffic views and no IndexedDB writes
+  // happen unless explicitly enabled.
   const enableDataUsageTracking = useLocalStorage(
     'enableDataUsageTracking',
-    true,
+    false,
   )
 
-  // Proxies: in-group node name filter (case-insensitive substring on node name)
-  const proxiesGroupNameFilter = useLocalStorage('proxiesGroupNameFilter', '')
-  // Proxies: per-group node searches, keyed by group name and persisted across
-  // navigation/reloads.
-  const proxyGroupSearchQueries = useLocalStorage<Record<string, string>>(
-    'proxyGroupSearchQueries',
-    {},
-  )
+  // Proxies: in-group node name filter (in-memory to avoid per-keystroke
+  // synchronous localStorage writes)
+  const proxiesGroupNameFilter = ref('')
+  // Proxies: per-group node searches, keyed by group name (in-memory)
+  const proxyGroupSearchQueries = ref<Record<string, string>>({})
   // Proxies: show an A-Z quick-jump index rail for long node lists
   const enableProxiesAlphabetIndex = useLocalStorage(
     'enableProxiesAlphabetIndex',
@@ -346,12 +369,12 @@ export const useConfigStore = defineStore('config', () => {
     autoSwitchEndpoint.value = false
     enableTwemoji.value = true
     useMobileBottomNav.value = true
-    favDayTheme.value = 'catppuccin-latte'
-    favNightTheme.value = 'sunset'
-    curTheme.value = 'catppuccin-latte'
-    defaultPage.value = 'overview'
+    favDayTheme.value = 'google-light'
+    favNightTheme.value = 'google-dark'
+    curTheme.value = 'google-light'
+    defaultPage.value = 'proxies'
     onboardingDismissed.value = false
-    enableDataUsageTracking.value = true
+    enableDataUsageTracking.value = false
     backgroundImageType.value = 'none'
     backgroundImageUrl.value = ''
     backgroundBlur.value = 0

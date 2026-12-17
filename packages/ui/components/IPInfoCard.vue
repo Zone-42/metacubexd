@@ -17,10 +17,7 @@ const providers: { value: CurrentIPProvider; label: string }[] = [
   { value: 'internetdata.io', label: 'InternetData' },
 ]
 
-// Fetch IP info on mount
-onMounted(() => {
-  fetchIP()
-})
+// Click-to-test: do not auto-fire external geoip probes on Overview mount.
 
 function handleProviderChange(event: Event) {
   const target = event.target as HTMLSelectElement
@@ -240,8 +237,16 @@ function handleProviderChange(event: Event) {
       </div>
     </div>
 
-    <div v-else class="py-6 text-center text-sm text-base-content/50">
-      {{ t('noData') }}
+    <div v-else class="flex flex-col items-center justify-center gap-3 py-6">
+      <button
+        type="button"
+        class="btn gap-2 btn-sm btn-primary"
+        :disabled="isLoading"
+        @click="fetchIP()"
+      >
+        <IconWorld :size="16" />
+        <span>{{ t('checkIP') }}</span>
+      </button>
     </div>
   </div>
 </template>

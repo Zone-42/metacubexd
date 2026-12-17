@@ -25,7 +25,8 @@
   },
   "dependencies": {
     "@floating-ui/vue": "catalog:",
-    "@fontsource/maple-mono": "^5.3.1",
+    "@fontsource-variable/google-sans-flex": "^5.3.5",
+    "@fontsource-variable/roboto-mono": "^5.3.1",
     "@metacubexd/config-editor": "workspace:*",
     "@nuxt/fonts": "catalog:",
     "@nuxtjs/i18n": "catalog:",

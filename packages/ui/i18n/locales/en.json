@@ -318,6 +318,7 @@
   "showTrafficIndicator": "Show Traffic Indicator",
   "hideTrafficIndicator": "Hide Traffic Indicator",
   "currentIP": "Current IP",
+  "checkIP": "Check IP",
   "country": "Country",
   "city": "City",
   "organization": "Organization",

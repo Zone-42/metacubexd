@@ -22,11 +22,7 @@ export default defineNuxtConfig({
 
   devtools: { enabled: true },
 
-  css: [
-    '@fontsource/maple-mono/latin-400.css',
-    '@fontsource/maple-mono/latin-700.css',
-    '~/assets/css/main.css',
-  ],
+  css: ['~/assets/css/main.css'],
 
   // CSR mode - disable SSR completely
   ssr: false,
@@ -79,7 +75,7 @@ export default defineNuxtConfig({
       name: 'MetaCubeXD',
       short_name: 'MetaCubeXD',
       description: 'Mihomo Dashboard, The Official One, XD',
-      theme_color: '#eff1f5',
+      theme_color: '#ffffff',
       icons: [
         { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
         { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },
@@ -178,7 +174,7 @@ export default defineNuxtConfig({
       viewport:
         'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover',
       title: 'MetaCubeXD',
-      meta: [{ name: 'theme-color', content: '#eff1f5' }],
+      meta: [{ name: 'theme-color', content: '#ffffff' }],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: 'favicon.svg' },
         // iOS fills any transparent pixels of an apple-touch-icon with black,
@@ -212,10 +208,10 @@ export default defineNuxtConfig({
           defer: false,
           async: false,
           onerror:
-            "window.__METACUBEXD_CONFIG__={defaultBackendURL:'',githubToken:''}",
+            "window.__METACUBEXD_CONFIG__={defaultBackendURL:'',githubToken:'',staticWeb:true}",
         },
         {
-          innerHTML: `window.__METACUBEXD_CONFIG__ = window.__METACUBEXD_CONFIG__ || { defaultBackendURL: '', githubToken: '' }`,
+          innerHTML: `window.__METACUBEXD_CONFIG__ = window.__METACUBEXD_CONFIG__ || { defaultBackendURL: '', githubToken: '', staticWeb: true }`,
         },
       ],
     },

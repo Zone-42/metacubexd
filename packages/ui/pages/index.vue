@@ -23,7 +23,7 @@ const hasSavedEndpoints = computed(() => endpointStore.endpointList.length > 0)
 onMounted(async () => {
   // Mock demos and already-connected users skip the entry entirely.
   if (runtimeConfig.public.mockMode || endpointStore.currentEndpoint) {
-    router.replace(`/${configStore.defaultPage || 'overview'}`)
+    router.replace(`/${configStore.defaultPage || 'proxies'}`)
     return
   }
   // First run: honor a ?hostname deep-link, else silently probe the default.

@@ -25,6 +25,9 @@ interface Props {
   // Side-by-side badges on mobile, stacked from sm up — for page headers like
   // /config where the default one-per-row grid renders as two full-width slabs.
   horizontal?: boolean
+  // Only fetch GitHub releases automatically where requested (e.g. /config)
+  // so cold boot on other pages makes zero external GitHub API requests.
+  autoCheckUpdates?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -32,6 +35,7 @@ const props = withDefaults(defineProps<Props>(), {
   backendVersion: '',
   collapsed: false,
   horizontal: false,
+  autoCheckUpdates: false,
 })
 
 // Get versions from runtime config and queries if not provided
@@ -58,8 +62,9 @@ const backendRelease = ref<{ isUpdateAvailable: boolean; changelog?: string }>()
 const frontendReleases = ref<ReleaseInfo[]>([])
 const backendReleases = ref<ReleaseInfo[]>([])
 
-const isLoadingFrontendReleases = ref(true)
-const isLoadingBackendReleases = ref(true)
+const isLoadingFrontendReleases = ref(false)
+const isLoadingBackendReleases = ref(false)
+let checkedBackendVersion = ''
 
 // Computed for loading states
 const upgradingUI = computed(() => configActions.upgradingUI.value)
@@ -168,6 +173,7 @@ function clearBackendTimeouts() {
 }
 
 function onFrontendMouseEnter() {
+  ensureReleasesChecked()
   clearFrontendTimeouts()
   frontendOpenTimeout = setTimeout(() => {
     isFrontendTooltipOpen.value = true
@@ -191,6 +197,7 @@ function onFrontendTooltipMouseLeave() {
 }
 
 function onBackendMouseEnter() {
+  ensureReleasesChecked()
   clearBackendTimeouts()
   backendOpenTimeout = setTimeout(() => {
     isBackendTooltipOpen.value = true
@@ -311,13 +318,20 @@ function onCollapsedClick() {
   if (backendRelease.value?.isUpdateAvailable) handleBackendUpgrade()
 }
 
-// Watch for backend version changes
+function ensureReleasesChecked() {
+  const version = actualBackendVersion.value
+  if (!version || checkedBackendVersion === version) return
+  checkedBackendVersion = version
+  void fetchReleaseInfo()
+  void fetchReleases()
+}
+
+// Watch for backend version changes (only auto-fetch when enabled, e.g. /config)
 watch(
-  actualBackendVersion,
-  (newVersion) => {
-    if (newVersion) {
-      fetchReleaseInfo()
-      fetchReleases()
+  [actualBackendVersion, () => props.autoCheckUpdates],
+  ([newVersion, autoCheck]) => {
+    if (newVersion && autoCheck) {
+      ensureReleasesChecked()
     }
   },
   { immediate: true },

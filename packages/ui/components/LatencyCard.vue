@@ -7,10 +7,10 @@ const { t } = useI18n()
 const { allResults, isTestingAll, testAllLatencies, averageLatency } =
   useLatencyTest()
 
-// Test latencies on mount
-onMounted(() => {
-  testAllLatencies()
-})
+// Click-to-test: do not auto-fire external HEAD probes on Overview mount.
+const hasResults = computed(() =>
+  allResults.value.some((item) => item.result !== undefined),
+)
 
 function getLatencyBadgeClass(latency: number | null | undefined) {
   if (latency === null || latency === undefined)
@@ -70,7 +70,22 @@ function getLatencyBarClass(latency: number | null | undefined) {
       </div>
     </div>
 
-    <div class="flex flex-col gap-3">
+    <div
+      v-if="!hasResults && !isTestingAll"
+      class="flex flex-col items-center justify-center gap-3 py-6"
+    >
+      <button
+        type="button"
+        class="btn gap-2 btn-sm btn-primary"
+        :disabled="isTestingAll"
+        @click="testAllLatencies"
+      >
+        <IconActivity :size="16" />
+        <span>{{ t('testLatency') }}</span>
+      </button>
+    </div>
+
+    <div v-else class="flex flex-col gap-3">
       <div
         v-for="item in allResults"
         :key="item.url"

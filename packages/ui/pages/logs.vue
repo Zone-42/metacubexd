@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { VNode } from 'vue'
 import type { LogWithSeq } from '~/types'
 import {
   IconCheck,
@@ -15,8 +14,12 @@ import {
   IconZoomInFilled,
   IconZoomOutFilled,
 } from '@tabler/icons-vue'
-import { CellRenderer } from '~/components/CellRenderer'
-import { LOG_LEVEL, LOGS_TABLE_MAX_ROWS_LIST } from '~/constants'
+import { useVirtualizer } from '@tanstack/vue-virtual'
+import {
+  LOG_LEVEL,
+  LOGS_TABLE_MAX_ROWS_LIST,
+  TAILWINDCSS_SIZE,
+} from '~/constants'
 import { copyText } from '~/utils/clipboard'
 import { downloadBlob } from '~/utils/download'
 
@@ -54,23 +57,21 @@ function getLevelClass(type: LOG_LEVEL) {
 
 // Column definition interface
 interface LogColumn {
-  id: string
+  id: 'seq' | 'level' | 'type' | 'payload'
   label: string
   sortable: boolean
   groupable: boolean
-  render: (log: LogWithSeq) => VNode | string
   sortValue?: (log: LogWithSeq) => unknown
   groupValue?: (log: LogWithSeq) => string
 }
 
-// Column definitions with render functions (reactive to locale switches)
+// Column definitions (reactive to locale switches)
 const columns = computed<LogColumn[]>(() => [
   {
     id: 'seq',
     label: t('sequence'),
     sortable: true,
     groupable: false,
-    render: (log) => String(log.seq),
     sortValue: (log) => log.seq,
   },
   {
@@ -78,8 +79,6 @@ const columns = computed<LogColumn[]>(() => [
     label: t('level'),
     sortable: true,
     groupable: true,
-    render: (log) =>
-      h('span', { class: getLevelClass(log.type) }, `[${log.type}]`),
     sortValue: (log) => log.type,
     groupValue: (log) => log.type,
   },
@@ -88,8 +87,6 @@ const columns = computed<LogColumn[]>(() => [
     label: t('type'),
     sortable: true,
     groupable: true,
-    render: (log) =>
-      h('span', { class: 'text-base-content/60' }, extractType(log.payload)),
     sortValue: (log) => extractType(log.payload),
     groupValue: (log) => extractType(log.payload) || '(empty)',
   },
@@ -98,7 +95,6 @@ const columns = computed<LogColumn[]>(() => [
     label: t('payload'),
     sortable: false,
     groupable: false,
-    render: (log) => log.payload,
   },
 ])
 
@@ -248,6 +244,47 @@ const tableSizeClass = computed(() =>
   configStore.tableSizeClassName(configStore.logsTableSize),
 )
 
+// Virtual scroller for logs table (keeps DOM bounded even at 1000 rows)
+const logsParentRef = ref<HTMLElement | null>(null)
+const estimatedRowHeight = computed(() => {
+  switch (configStore.logsTableSize) {
+    case TAILWINDCSS_SIZE.XS:
+      return 33
+    case TAILWINDCSS_SIZE.SM:
+      return 37
+    case TAILWINDCSS_SIZE.MD:
+      return 45
+    case TAILWINDCSS_SIZE.LG:
+      return 53
+    default:
+      return 33
+  }
+})
+
+const logsVirtualizerOptions = computed(() => ({
+  count: rowModel.value.length,
+  getScrollElement: () => logsParentRef.value,
+  estimateSize: () => estimatedRowHeight.value,
+  overscan: 10,
+}))
+const logsVirtualizer = useVirtualizer(logsVirtualizerOptions)
+const virtualLogRows = computed(() =>
+  logsVirtualizer.value.getVirtualItems().map((vRow) => ({
+    ...vRow,
+    row: rowModel.value[vRow.index]!,
+  })),
+)
+const virtualPaddingTop = computed(() => virtualLogRows.value[0]?.start ?? 0)
+const virtualPaddingBottom = computed(() => {
+  const items = virtualLogRows.value
+  if (items.length === 0) return 0
+  return Math.max(0, logsVirtualizer.value.getTotalSize() - items.at(-1)!.end)
+})
+
+watch([globalFilter, sortColumn, sortDesc, groupingColumn], () => {
+  logsParentRef.value?.scrollTo({ top: 0 })
+})
+
 // Export logs as plain text, respecting the active filter & sort order
 function logsToText() {
   return sortedLogs.value
@@ -333,6 +370,7 @@ function downloadLogs() {
 
     <!-- Logs Table -->
     <div
+      ref="logsParentRef"
       class="min-h-0 flex-1 overflow-auto rounded-xl border border-base-content/10 bg-base-200/50"
     >
       <table
@@ -384,15 +422,26 @@ function downloadLogs() {
           </tr>
         </thead>
         <tbody>
+          <tr v-if="virtualPaddingTop > 0" aria-hidden="true">
+            <td
+              :colspan="columns.length"
+              class="border-0 p-0"
+              :style="{ height: `${virtualPaddingTop}px` }"
+            />
+          </tr>
           <template
-            v-for="(row, index) in rowModel"
-            :key="row.type === 'group' ? `group-${row.key}` : row.original.seq"
+            v-for="item in virtualLogRows"
+            :key="
+              item.row.type === 'group'
+                ? `group-${item.row.key}`
+                : item.row.original.seq
+            "
           >
             <!-- Group header row -->
             <tr
-              v-if="row.type === 'group'"
+              v-if="item.row.type === 'group'"
               class="cursor-pointer bg-primary/5 hover:bg-primary/10"
-              @click="toggleGroupExpanded(row.key)"
+              @click="toggleGroupExpanded(item.row.key)"
             >
               <td
                 :colspan="columns.length"
@@ -400,13 +449,13 @@ function downloadLogs() {
               >
                 <div class="flex items-center gap-2 text-primary">
                   <IconZoomOutFilled
-                    v-if="expandedGroups[row.key]"
+                    v-if="expandedGroups[item.row.key]"
                     :size="16"
                   />
                   <IconZoomInFilled v-else :size="16" />
-                  <span class="font-semibold">{{ row.key }}</span>
+                  <span class="font-semibold">{{ item.row.key }}</span>
                   <span class="text-xs text-base-content/60"
-                    >({{ row.subRows.length }})</span
+                    >({{ item.row.subRows.length }})</span
                   >
                 </div>
               </td>
@@ -414,19 +463,33 @@ function downloadLogs() {
             <!-- Data row -->
             <tr
               v-else
-              class="animate-fade-in transition-colors duration-150 hover:bg-base-content/5"
-              :style="{ animationDelay: `${(index % 20) * 15}ms` }"
+              class="transition-colors duration-150 hover:bg-base-content/5"
             >
-              <td
-                v-for="(col, index) in columns"
-                :key="col.id"
-                :class="index === 0 ? 'py-1 leading-6' : ''"
-                class="border-b border-base-content/5"
-              >
-                <CellRenderer :render="() => col.render(row.original)" />
+              <td class="border-b border-base-content/5 py-1 font-mono leading-6">
+                {{ item.row.original.seq }}
+              </td>
+              <td class="border-b border-base-content/5">
+                <span :class="getLevelClass(item.row.original.type)">
+                  [{{ item.row.original.type }}]
+                </span>
+              </td>
+              <td class="border-b border-base-content/5">
+                <span class="text-base-content/60">
+                  {{ extractType(item.row.original.payload) }}
+                </span>
+              </td>
+              <td class="border-b border-base-content/5 font-mono">
+                {{ item.row.original.payload }}
               </td>
             </tr>
           </template>
+          <tr v-if="virtualPaddingBottom > 0" aria-hidden="true">
+            <td
+              :colspan="columns.length"
+              class="border-0 p-0"
+              :style="{ height: `${virtualPaddingBottom}px` }"
+            />
+          </tr>
         </tbody>
       </table>
 
@@ -498,18 +561,3 @@ function downloadLogs() {
     </Modal>
   </div>
 </template>
-
-<style scoped>
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-.animate-fade-in {
-  animation: fade-in 0.3s ease-out backwards;
-}
-</style>

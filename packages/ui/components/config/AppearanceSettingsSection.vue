@@ -7,17 +7,14 @@ const backgroundFileInput = ref<HTMLInputElement>()
 const themeColorTokens = CUSTOM_THEME_TOKENS
 
 const fontOptions = [
-  { label: 'Maple Mono NF CN (Default)', value: '' },
+  { label: 'Google Sans (Default)', value: '' },
   {
-    label: 'JetBrainsMono Nerd Font',
-    value: "'JetBrainsMonoNL Nerd Font', 'JetBrainsMono Nerd Font'",
+    label: 'System Default',
+    value: "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI'",
   },
-  { label: 'RobotoMono Nerd Font', value: "'RobotoMono Nerd Font'" },
-  { label: 'MiSans', value: "'MiSans'" },
-  { label: 'Sarasa UI SC', value: "'Sarasa UI SC'" },
   { label: 'PingFang SC', value: "'PingFang SC'" },
-  { label: 'Fira Sans', value: "'Fira Sans'" },
   { label: 'Noto Sans SC', value: "'Noto Sans SC'" },
+  { label: 'Roboto Mono', value: "'Roboto Mono'" },
 ]
 
 async function onUploadBackground(event: Event) {

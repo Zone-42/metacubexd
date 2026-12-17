@@ -56,6 +56,7 @@ let hc: typeof Highcharts | undefined
 let resizeObserver: ResizeObserver | undefined
 
 const configStore = useConfigStore()
+const documentVisibility = useDocumentVisibility()
 
 function createChartOptions(): Highcharts.Options {
   const themeColors = getChartThemeColors()
@@ -63,10 +64,7 @@ function createChartOptions(): Highcharts.Options {
   return {
     chart: {
       type: 'areaspline',
-      animation: {
-        duration: 800,
-        easing: 'linear',
-      },
+      animation: false,
       backgroundColor: themeColors.backgroundColor,
     },
     credits: {
@@ -136,6 +134,7 @@ function createChartOptions(): Highcharts.Options {
     },
     plotOptions: {
       areaspline: {
+        animation: false,
         fillOpacity: 0.3,
         marker: {
           enabled: false,
@@ -165,18 +164,16 @@ function createChartOptions(): Highcharts.Options {
 // Chart ref methods
 const chartRef: ChartRef = {
   addPoint: (seriesIndex: number, time: number, value: number) => {
+    if (documentVisibility.value === 'hidden') return
     if (chart?.series[seriesIndex]) {
       const shift = chart.series[seriesIndex].data.length >= CHART_MAX_XAXIS
-      chart.series[seriesIndex].addPoint([time, value], true, shift, {
-        duration: 800,
-        easing: 'linear',
-      })
+      chart.series[seriesIndex].addPoint([time, value], true, shift, false)
     }
   },
   addPoints: (
     points: { seriesIndex: number; time: number; value: number }[],
   ) => {
-    if (!chart) return
+    if (!chart || documentVisibility.value === 'hidden') return
 
     // Group points by series
     const pointsBySeriesMap = new Map<
@@ -200,16 +197,13 @@ const chartRef: ChartRef = {
       if (series) {
         seriesPoints.forEach((point) => {
           const shift = series.data.length >= CHART_MAX_XAXIS
-          series.addPoint([point.time, point.value], false, shift)
+          series.addPoint([point.time, point.value], false, shift, false)
         })
       }
     })
 
-    // Redraw all at once
-    chart.redraw({
-      duration: 800,
-      easing: 'linear',
-    })
+    // Redraw immediately without SVG animation overhead
+    chart.redraw(false)
   },
   setSeriesData: (seriesIndex: number, data: [number, number][]) => {
     if (chart?.series[seriesIndex]) {
@@ -238,7 +232,7 @@ onMounted(async () => {
       chart.setSize(
         containerRef.value.clientWidth,
         containerRef.value.clientHeight,
-        true,
+        false,
       )
     }
   })

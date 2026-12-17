@@ -18,15 +18,34 @@ let hc: typeof Highcharts | undefined
 let resizeObserver: ResizeObserver | undefined
 
 const configStore = useConfigStore()
+const documentVisibility = useDocumentVisibility()
+let lastDataKey = ''
+let lastCategoriesKey = ''
+let lastTitleKey = ''
+let pendingOptions: Highcharts.Options | null = null
+
+function serializeSeries(series: Highcharts.Options['series']) {
+  return JSON.stringify(
+    (series ?? []).map((s) => {
+      const seriesType = 'type' in s ? s.type : undefined
+      return 'data' in s
+        ? {
+            type: seriesType,
+            name: s.name,
+            color: 'color' in s ? s.color : undefined,
+            data: s.data,
+          }
+        : seriesType
+    }),
+  )
+}
 
 function getDefaultOptions(): Highcharts.Options {
   const themeColors = getChartThemeColors()
 
   return {
     chart: {
-      animation: {
-        duration: 300,
-      },
+      animation: false,
       backgroundColor: themeColors.backgroundColor,
     },
     credits: {
@@ -69,6 +88,12 @@ onMounted(async () => {
   }
 
   chart = hc.chart(containerRef.value, mergedOptions)
+  lastTitleKey = mergedOptions.title?.text ?? ''
+  const initialXAxis = Array.isArray(mergedOptions.xAxis)
+    ? mergedOptions.xAxis[0]
+    : mergedOptions.xAxis
+  lastCategoriesKey = JSON.stringify(initialXAxis?.categories ?? null)
+  lastDataKey = serializeSeries(mergedOptions.series)
 
   // Track previous dimensions to avoid unnecessary resize
   let lastWidth = containerRef.value.clientWidth
@@ -99,17 +124,86 @@ onUnmounted(() => {
   chart = undefined
 })
 
-// Update chart when options change
+function applyChartOptions(options: Highcharts.Options) {
+  if (!chart) return
+
+  const titleKey = options.title?.text ?? ''
+  const xAxisOpt = Array.isArray(options.xAxis)
+    ? options.xAxis[0]
+    : options.xAxis
+  const categories = xAxisOpt?.categories
+  const categoriesKey = JSON.stringify(categories ?? null)
+  const incomingSeries = options.series ?? []
+  const dataKey = serializeSeries(incomingSeries)
+
+  // Skip redraw completely when title, categories, and series data are unchanged
+  if (
+    titleKey === lastTitleKey &&
+    categoriesKey === lastCategoriesKey &&
+    dataKey === lastDataKey
+  ) {
+    return
+  }
+
+  // Fast path: update series data and categories in place without triggering
+  // a full chart.update() teardown/restyle of titles, axes, and legends.
+  const canFastUpdate =
+    titleKey === lastTitleKey &&
+    incomingSeries.length === chart.series.length &&
+    incomingSeries.every(
+      (s, i) =>
+        'data' in s &&
+        'type' in s &&
+        chart!.series[i]?.type === s.type &&
+        (!('color' in s) || chart!.series[i]?.color === s.color),
+    )
+
+  if (canFastUpdate) {
+    if (categoriesKey !== lastCategoriesKey && categories && chart.xAxis[0]) {
+      chart.xAxis[0].setCategories(categories, false)
+    }
+    incomingSeries.forEach((s, i) => {
+      if ('data' in s && s.data !== undefined) {
+        chart!.series[i]?.setData(
+          s.data as Highcharts.PointOptionsType[],
+          false,
+          false,
+          false,
+        )
+      }
+    })
+    chart.redraw(false)
+  } else {
+    chart.update(options, true, false, false)
+  }
+
+  lastTitleKey = titleKey
+  lastCategoriesKey = categoriesKey
+  lastDataKey = dataKey
+}
+
+// Update chart when options reference changes (shallow watch, visibility-gated)
 watch(
   () => props.options,
   (options) => {
-    if (chart) {
-      // Only update series data, don't recreate the entire chart
-      chart.update(options, true, false, false)
+    if (!chart) return
+    if (documentVisibility.value === 'hidden') {
+      pendingOptions = options
+      return
     }
+    pendingOptions = null
+    applyChartOptions(options)
   },
-  { deep: true },
 )
+
+// Flush skipped chart update when tab returns to foreground
+watch(documentVisibility, (visibility) => {
+  if (visibility === 'visible' && pendingOptions && chart) {
+    const next = pendingOptions
+    pendingOptions = null
+    applyChartOptions(next)
+  }
+})
 
 // Update theme colors when theme changes
 watch(

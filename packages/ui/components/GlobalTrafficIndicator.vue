@@ -140,9 +140,28 @@ function onDragEnd() {
   document.removeEventListener('touchend', onDragEnd)
 }
 
+// Track floating expanded state in globalStore so useBackendWebSocket can
+// open /memory on demand when the floating card is expanded.
+watch(
+  [isVisible, isCollapsed],
+  ([visible, collapsed]) => {
+    globalStore.trafficIndicatorExpanded = visible && !collapsed
+  },
+  { immediate: true },
+)
+
+async function ensureHighcharts(): Promise<typeof Highcharts | undefined> {
+  if (hc) return hc
+  hc = await loadHighcharts()
+  if (isUnmounted) return undefined
+  return hc
+}
+
 // Create sparkline chart
-function createChart() {
-  if (!chartContainer.value || !hc) return
+async function createChart() {
+  if (!chartContainer.value || !isVisible.value || isCollapsed.value) return
+  const highcharts = await ensureHighcharts()
+  if (!highcharts || !chartContainer.value || isUnmounted) return
 
   // Destroy existing chart if any
   if (chart) {
@@ -153,7 +172,7 @@ function createChart() {
   const themeColors = getChartThemeColors()
   const containerWidth = chartContainer.value.offsetWidth || 200
 
-  chart = hc.chart(chartContainer.value, {
+  chart = highcharts.chart(chartContainer.value, {
     chart: {
       type: 'areaspline',
       backgroundColor: 'transparent',
@@ -232,8 +251,16 @@ function updateSidebarChart() {
 }
 
 // Create sidebar chart
-function createSidebarChart() {
-  if (!sidebarChartContainer.value || !hc) return
+async function createSidebarChart() {
+  if (!configStore.sidebarExpanded || !sidebarChartContainer.value) return
+  const highcharts = await ensureHighcharts()
+  if (
+    !highcharts ||
+    !configStore.sidebarExpanded ||
+    !sidebarChartContainer.value ||
+    isUnmounted
+  )
+    return
 
   // Destroy existing chart if any
   if (sidebarChart) {
@@ -243,7 +270,7 @@ function createSidebarChart() {
 
   const themeColors = getChartThemeColors()
 
-  sidebarChart = hc.chart(sidebarChartContainer.value, {
+  sidebarChart = highcharts.chart(sidebarChartContainer.value, {
     chart: {
       type: 'areaspline',
       backgroundColor: 'transparent',
@@ -309,15 +336,17 @@ watch(
       // Chart exists, just update it
       updateChart()
     } else if (chartContainer.value && isVisible.value && !isCollapsed.value) {
-      // Chart doesn't exist but conditions are met - create it
-      createChart()
+      // Chart doesn't exist but conditions are met - create it lazily
+      void createChart()
     }
 
-    // Also update sidebar chart
-    if (sidebarChart) {
-      updateSidebarChart()
-    } else if (sidebarChartContainer.value) {
-      createSidebarChart()
+    // Only update/create sidebar chart when the sidebar is actually expanded
+    if (configStore.sidebarExpanded) {
+      if (sidebarChart) {
+        updateSidebarChart()
+      } else if (sidebarChartContainer.value) {
+        void createSidebarChart()
+      }
     }
   },
 )
@@ -327,10 +356,10 @@ watch(
   () => configStore.curTheme,
   () => {
     if (chartContainer.value && !isCollapsed.value && isVisible.value) {
-      createChart()
+      void createChart()
     }
-    if (sidebarChartContainer.value) {
-      createSidebarChart()
+    if (configStore.sidebarExpanded && sidebarChartContainer.value) {
+      void createSidebarChart()
     }
   },
 )
@@ -381,19 +410,22 @@ watch(isVisible, (visible) => {
   }
 })
 
-// Watch sidebar expanded state to create sidebar chart
+// Watch sidebar expanded state to create/destroy sidebar chart lazily
 watch(
   () => configStore.sidebarExpanded,
   (expanded) => {
     if (expanded) {
-      // When sidebar expands, wait for DOM to update then create chart
+      // When sidebar expands, wait for DOM to update then load Highcharts + create chart
       nextTick(() => {
         scheduleTimer(() => {
           if (sidebarChartContainer.value && globalStore.latestTraffic) {
-            createSidebarChart()
+            void createSidebarChart()
           }
         }, 100)
       })
+    } else if (sidebarChart) {
+      sidebarChart.destroy()
+      sidebarChart = undefined
     }
   },
 )
@@ -426,27 +458,25 @@ watch(
 const sidebarChartContainer = ref<HTMLDivElement | null>(null)
 let sidebarChart: Highcharts.Chart | undefined
 
-// Create chart on mount if conditions are met
-onMounted(async () => {
+// Lazily initialize charts ONLY when an expanded view is active so collapsed
+// pages (like default /proxies) download zero Highcharts JS.
+onMounted(() => {
   nextTick(refreshTeleportTargets)
 
-  hc = await loadHighcharts()
-  if (isUnmounted) return
-
-  // Create chart if visible and expanded
+  // Create floating chart only if visible and expanded
   if (isVisible.value && !isCollapsed.value && globalStore.latestTraffic) {
     scheduleTimer(() => {
       if (chartContainer.value) {
-        createChart()
+        void createChart()
       }
     }, 100)
   }
 
-  // Create sidebar chart
-  if (globalStore.latestTraffic) {
+  // Create sidebar chart only if sidebar is expanded
+  if (configStore.sidebarExpanded && globalStore.latestTraffic) {
     scheduleTimer(() => {
       if (sidebarChartContainer.value) {
-        createSidebarChart()
+        void createSidebarChart()
       }
     }, 150)
   }
@@ -455,6 +485,7 @@ onMounted(async () => {
 // Cleanup on unmount
 onBeforeUnmount(() => {
   isUnmounted = true
+  globalStore.trafficIndicatorExpanded = false
   onDragEnd()
   for (const timer of pendingTimers) clearTimeout(timer)
   pendingTimers.clear()
@@ -521,8 +552,11 @@ onBeforeUnmount(() => {
     </div>
   </Teleport>
 
-  <!-- Expanded view in sidebar with chart (when target exists) -->
-  <Teleport v-if="sidebarExpandedTargetExists" to="#sidebar-traffic-expanded">
+  <!-- Expanded view in sidebar with chart (when target exists & sidebar expanded) -->
+  <Teleport
+    v-if="sidebarExpandedTargetExists && configStore.sidebarExpanded"
+    to="#sidebar-traffic-expanded"
+  >
     <div
       v-if="globalStore.latestTraffic"
       class="w-full rounded-lg bg-[color-mix(in_oklab,var(--color-base-100)_50%,transparent)] p-2"

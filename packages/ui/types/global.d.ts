@@ -48,6 +48,7 @@ export interface MetacubexdRuntimeConfig {
   defaultBackendURL?: string
   controlToken?: string
   githubToken?: string
+  staticWeb?: boolean
 }
 
 declare global {

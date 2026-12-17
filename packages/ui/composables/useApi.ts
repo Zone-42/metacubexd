@@ -2,6 +2,7 @@ import type { Options } from 'ky'
 import type {
   BackendVersion,
   Config,
+  ConnectionRawMessage,
   Proxy,
   ProxyProvider,
   Rule,
@@ -356,6 +357,16 @@ export async function checkEndpointAPI(
     console.error(err)
     return { error, includeCredentials: false }
   }
+}
+
+export function fetchConnectionsAPI() {
+  const request = useRequest()
+
+  return request.get('connections').json<{
+    connections?: ConnectionRawMessage[]
+    downloadTotal?: number
+    uploadTotal?: number
+  }>()
 }
 
 export function closeAllConnectionsAPI() {

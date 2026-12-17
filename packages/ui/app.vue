@@ -26,7 +26,7 @@ useCustomCss()
 // `data-theme` exists — getComputedStyle then returns the default light scheme
 // and a computed would cache that stale value forever (curTheme never changes
 // again after hydration). nextTick + onMounted re-read once the scheme settles.
-const toasterTheme = ref<'light' | 'dark'>('dark')
+const toasterTheme = ref<'light' | 'dark'>('light')
 const syncToasterTheme = () => {
   if (typeof document === 'undefined') return
   const scheme = getComputedStyle(document.documentElement).colorScheme
@@ -44,12 +44,7 @@ onMounted(() => nextTick(syncToasterTheme))
 
 <template>
   <NuxtLayout>
-    <NuxtPage
-      :transition="{
-        name: 'page',
-        mode: 'out-in',
-      }"
-    />
+    <NuxtPage />
   </NuxtLayout>
 
   <PwaUpdatePrompt />

@@ -9,6 +9,7 @@ import { shallowReactive } from 'vue'
 import {
   closeAllConnectionsAPI,
   closeSingleConnectionAPI,
+  fetchConnectionsAPI,
   fetchProxiesAPI,
   fetchProxyProvidersAPI,
   proxyGroupLatencyTestAPI,
@@ -458,8 +459,23 @@ export const useProxiesStore = defineStore('proxies', () => {
   const closeConnectionsThroughGroup = async (groupName: string) => {
     if (!configStore.autoCloseConns) return
 
+    // Reuse the live WebSocket snapshot when /connections is connected;
+    // otherwise issue a one-shot GET /connections so proxy switching on
+    // /proxies still closes old connections without holding a 1Hz stream open.
+    let rawConnections = connectionsStore.wsConnected
+      ? connectionsStore.latestConnectionMsg?.connections
+      : undefined
+    if (!rawConnections) {
+      try {
+        const snapshot = await fetchConnectionsAPI()
+        rawConnections = snapshot?.connections ?? []
+      } catch {
+        return
+      }
+    }
+
     const activeConns = connectionsStore.restructRawMsgToConnection(
-      connectionsStore.latestConnectionMsg?.connections ?? [],
+      rawConnections,
       [],
     )
     if (activeConns.length === 0) return

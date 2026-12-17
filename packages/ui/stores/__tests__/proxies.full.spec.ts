@@ -14,6 +14,7 @@ const apiMocks = vi.hoisted(() => ({
 vi.mock('~/composables/useApi', () => ({
   closeAllConnectionsAPI: vi.fn(),
   closeSingleConnectionAPI: vi.fn(),
+  fetchConnectionsAPI: vi.fn(async () => ({ connections: [] })),
   fetchProxiesAPI: apiMocks.fetchProxiesAPI,
   fetchProxyProvidersAPI: apiMocks.fetchProxyProvidersAPI,
   proxyGroupLatencyTestAPI: apiMocks.proxyGroupLatencyTestAPI,

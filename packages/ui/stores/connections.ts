@@ -25,6 +25,11 @@ export const useConnectionsStore = defineStore('connections', () => {
   const closedConnections = shallowRef<Connection[]>([])
   const latestConnectionMsg = shallowRef<WsMsg>(null)
   const paused = ref(false)
+  const wsConnected = ref(false)
+
+  const setWsConnected = (connected: boolean) => {
+    wsConnected.value = connected
+  }
 
   // Data usage tracking (IndexedDB buffer)
   const dataRetention = useLocalStorage('traffic_data_retention', -1)
@@ -363,6 +368,8 @@ export const useConnectionsStore = defineStore('connections', () => {
     closedConnections,
     latestConnectionMsg,
     paused,
+    wsConnected,
+    setWsConnected,
     speedGroupByName,
     updateFromWsMsg,
     clearDataUsage,

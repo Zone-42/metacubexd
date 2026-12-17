@@ -35,9 +35,11 @@ const hasVisibleCurrentProxy = computed(
     props.sortedProxyNames.includes(props.proxyGroup.now),
 )
 
-const speedLabel = computed(
-  () =>
-    `${byteSize(connectionsStore.speedGroupByName[props.proxyGroup.name] || 0).toString()}/s`,
+const showGroupSpeed = computed(() => connectionsStore.wsConnected)
+const speedLabel = computed(() =>
+  showGroupSpeed.value
+    ? `${byteSize(connectionsStore.speedGroupByName[props.proxyGroup.name] || 0).toString()}/s`
+    : '',
 )
 </script>
 
@@ -97,7 +99,9 @@ const speedLabel = computed(
           <span class="min-w-0 truncate">{{ proxyGroup.now }}</span>
         </template>
       </div>
-      <div class="badge badge-sm badge-secondary">{{ speedLabel }}</div>
+      <div v-if="showGroupSpeed" class="badge badge-sm badge-secondary">
+        {{ speedLabel }}
+      </div>
     </div>
 
     <ProxyNodePreview

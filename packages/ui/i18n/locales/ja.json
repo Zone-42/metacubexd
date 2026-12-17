@@ -318,6 +318,7 @@
   "showTrafficIndicator": "トラフィックインジケーターを表示",
   "hideTrafficIndicator": "トラフィックインジケーターを非表示",
   "currentIP": "現在の IP",
+  "checkIP": "IP を確認",
   "country": "国",
   "city": "都市",
   "organization": "組織",

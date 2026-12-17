@@ -22,6 +22,7 @@ const connectionsStore = useConnectionsStore()
 const endpointStore = useEndpointStore()
 const configStore = useConfigStore()
 const proxiesStore = useProxiesStore()
+const documentVisibility = useDocumentVisibility()
 
 const formatBytes = (bytes: number) => byteSize(bytes).toString()
 
@@ -333,10 +334,11 @@ let prevMemoryTime = globalStore.memoryChartHistory.at(-1)?.[0] ?? 0
 
 let prevConnectionsTime = globalStore.connectionCountHistory.at(-1)?.[0] ?? 0
 
-// Watch for traffic updates and add to chart
+// Watch for traffic updates and add to chart (paused when tab is hidden)
 watch(
   () => globalStore.latestTraffic,
   (newTraffic) => {
+    if (documentVisibility.value === 'hidden') return
     if (newTraffic && trafficChartRef.value?.chartRef) {
       const time = Date.now()
 
@@ -353,10 +355,11 @@ watch(
   },
 )
 
-// Watch for memory updates and add to chart
+// Watch for memory updates and add to chart (paused when tab is hidden)
 watch(
   () => globalStore.latestMemory?.inuse,
   (newMemory) => {
+    if (documentVisibility.value === 'hidden') return
     if (newMemory && memoryChartRef.value?.chartRef) {
       const time = Date.now()
 
@@ -370,10 +373,11 @@ watch(
   },
 )
 
-// Watch for connection count updates and add to chart
+// Watch for connection count updates and add to chart (paused when tab is hidden)
 watch(
   () => connectionsStore.latestConnectionMsg?.connections?.length,
   (newCount) => {
+    if (documentVisibility.value === 'hidden') return
     if (newCount !== undefined && connectionsChartRef.value?.chartRef) {
       const time = Date.now()
 
@@ -386,6 +390,32 @@ watch(
     }
   },
 )
+
+// Sync chart series when returning from a background tab
+watch(documentVisibility, (visibility) => {
+  if (visibility !== 'visible') return
+  if (trafficChartRef.value?.chartRef) {
+    trafficChartRef.value.chartRef.setSeriesData(0, [
+      ...globalStore.trafficChartHistory.download,
+    ])
+    trafficChartRef.value.chartRef.setSeriesData(1, [
+      ...globalStore.trafficChartHistory.upload,
+    ])
+    prevTrafficTime = globalStore.trafficChartHistory.download.at(-1)?.[0] ?? 0
+  }
+  if (memoryChartRef.value?.chartRef) {
+    memoryChartRef.value.chartRef.setSeriesData(0, [
+      ...globalStore.memoryChartHistory,
+    ])
+    prevMemoryTime = globalStore.memoryChartHistory.at(-1)?.[0] ?? 0
+  }
+  if (connectionsChartRef.value?.chartRef) {
+    connectionsChartRef.value.chartRef.setSeriesData(0, [
+      ...globalStore.connectionCountHistory,
+    ])
+    prevConnectionsTime = globalStore.connectionCountHistory.at(-1)?.[0] ?? 0
+  }
+})
 </script>
 
 <template>
@@ -633,7 +663,7 @@ watch(
           />
         </button>
       </div>
-      <NetworkTopology v-if="configStore.showNetworkTopology" class="mt-4" />
+      <LazyNetworkTopology v-if="configStore.showNetworkTopology" class="mt-4" />
     </div>
   </div>
 </template>

@@ -6,6 +6,9 @@ import { useProxiesStore } from '../proxies'
 const apiMocks = vi.hoisted(() => ({
   fetchProxyProvidersAPI: vi.fn(),
   fetchProxiesAPI: vi.fn(),
+  fetchConnectionsAPI: vi.fn(),
+  closeSingleConnectionAPI: vi.fn(),
+  selectProxyInGroupAPI: vi.fn(),
   proxyLatencyTestAPI: vi.fn(),
   proxyGroupLatencyTestAPI: vi.fn(),
   unfixProxyInGroupAPI: vi.fn(),
@@ -14,13 +17,14 @@ const apiMocks = vi.hoisted(() => ({
 
 vi.mock('~/composables/useApi', () => ({
   closeAllConnectionsAPI: apiMocks.closeAllConnectionsAPI,
-  closeSingleConnectionAPI: vi.fn(),
+  closeSingleConnectionAPI: apiMocks.closeSingleConnectionAPI,
+  fetchConnectionsAPI: apiMocks.fetchConnectionsAPI,
   fetchProxiesAPI: apiMocks.fetchProxiesAPI,
   fetchProxyProvidersAPI: apiMocks.fetchProxyProvidersAPI,
   proxyGroupLatencyTestAPI: apiMocks.proxyGroupLatencyTestAPI,
   proxyLatencyTestAPI: apiMocks.proxyLatencyTestAPI,
   proxyProviderHealthCheckAPI: vi.fn(),
-  selectProxyInGroupAPI: vi.fn(),
+  selectProxyInGroupAPI: apiMocks.selectProxyInGroupAPI,
   unfixProxyInGroupAPI: apiMocks.unfixProxyInGroupAPI,
   updateProxyProviderAPI: vi.fn(),
 }))
@@ -40,11 +44,14 @@ const mockConfigStore = {
     groupTestUrl || mockConfigStore.urlForLatencyTest,
 }
 
+const mockConnectionsStore = {
+  wsConnected: false,
+  latestConnectionMsg: null as { connections?: unknown[] } | null,
+  restructRawMsgToConnection: vi.fn((raw: unknown[]) => raw),
+}
+
 vi.stubGlobal('useConfigStore', () => mockConfigStore)
-vi.stubGlobal('useConnectionsStore', () => ({
-  latestConnectionMsg: null,
-  restructRawMsgToConnection: vi.fn(() => []),
-}))
+vi.stubGlobal('useConnectionsStore', () => mockConnectionsStore)
 
 const recordTestResultMock = vi.fn()
 const recordBatchResultsMock = vi.fn()
@@ -838,5 +845,42 @@ describe('stores/proxies closeAllConnections', () => {
     const store = useProxiesStore()
     await expect(store.fetchProxies()).rejects.toThrow('boom')
     expect(store.proxiesLoaded).toBe(true)
+  })
+
+  it('falls back to one-shot GET /connections when closing group connections without an open WS', async () => {
+    mockConfigStore.autoCloseConns = true
+    mockConnectionsStore.wsConnected = false
+    mockConnectionsStore.latestConnectionMsg = null
+    apiMocks.fetchProxiesAPI.mockResolvedValue({ proxies: {} })
+    apiMocks.fetchProxyProvidersAPI.mockResolvedValue({ providers: {} })
+    apiMocks.fetchConnectionsAPI.mockResolvedValue({
+      connections: [
+        { id: 'c1', chains: ['PROXY', 'HK'] },
+        { id: 'c2', chains: ['DIRECT'] },
+      ],
+    })
+
+    const store = useProxiesStore()
+    await store.selectProxyInGroup({ name: 'PROXY' } as never, 'JP')
+
+    expect(apiMocks.fetchConnectionsAPI).toHaveBeenCalledTimes(1)
+    expect(apiMocks.closeSingleConnectionAPI).toHaveBeenCalledTimes(1)
+    expect(apiMocks.closeSingleConnectionAPI).toHaveBeenCalledWith('c1')
+  })
+
+  it('reuses live WS connections snapshot when /connections WS is connected', async () => {
+    mockConfigStore.autoCloseConns = true
+    mockConnectionsStore.wsConnected = true
+    mockConnectionsStore.latestConnectionMsg = {
+      connections: [{ id: 'live-1', chains: ['PROXY', 'US'] }],
+    }
+    apiMocks.fetchProxiesAPI.mockResolvedValue({ proxies: {} })
+    apiMocks.fetchProxyProvidersAPI.mockResolvedValue({ providers: {} })
+
+    const store = useProxiesStore()
+    await store.selectProxyInGroup({ name: 'PROXY' } as never, 'SG')
+
+    expect(apiMocks.fetchConnectionsAPI).not.toHaveBeenCalled()
+    expect(apiMocks.closeSingleConnectionAPI).toHaveBeenCalledWith('live-1')
   })
 })

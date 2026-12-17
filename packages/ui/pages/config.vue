@@ -259,6 +259,7 @@ const activeSection = ref<'core' | 'xd' | 'tools'>('core')
         </div>
         <Versions
           horizontal
+          auto-check-updates
           :frontend-version="frontendVersion"
           :backend-version="backendVersion || ''"
         />

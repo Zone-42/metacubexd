@@ -338,6 +338,28 @@ watch(
   ),
 )
 
+// Debounced global search input so rapid typing never blocks frames or hits localStorage
+const searchInput = ref(configStore.proxiesGroupNameFilter)
+const commitGlobalSearch = useDebounceFn((value: string) => {
+  configStore.proxiesGroupNameFilter = value
+}, 150)
+
+watch(searchInput, (value) => {
+  commitGlobalSearch(value)
+})
+
+watch(
+  () => configStore.proxiesGroupNameFilter,
+  (value) => {
+    if (value !== searchInput.value) searchInput.value = value
+  },
+)
+
+function clearGlobalSearch() {
+  searchInput.value = ''
+  configStore.proxiesGroupNameFilter = ''
+}
+
 // Master-detail is a page-level layout (Proxies tab only), not a per-group
 // node renderer, so it gets its own branch in the template.
 const isMasterMode = computed(
@@ -483,7 +505,7 @@ const isMasterMode = computed(
       >
         <IconSearch :size="16" class="shrink-0 opacity-50" />
         <input
-          v-model="configStore.proxiesGroupNameFilter"
+          v-model="searchInput"
           class="w-full bg-transparent text-sm outline-none placeholder:opacity-50"
           type="text"
           inputmode="search"
@@ -491,10 +513,10 @@ const isMasterMode = computed(
           :placeholder="t('filterNodesByName')"
         />
         <Button
-          v-if="configStore.proxiesGroupNameFilter"
+          v-if="searchInput"
           class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-base-content/45 transition-colors duration-200 hover:bg-base-content/10 hover:text-base-content"
           :title="t('clear')"
-          @click="configStore.proxiesGroupNameFilter = ''"
+          @click="clearGlobalSearch"
         >
           <IconX :size="14" />
         </Button>

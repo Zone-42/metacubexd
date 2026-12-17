@@ -1,36 +1,150 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 @plugin 'daisyui/index.js' {
-  themes: all;
+  themes: false;
 }
 @plugin 'daisyui/theme' {
-  name: 'catppuccin-latte';
+  name: 'google-light';
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #f8f9fa;
+  --color-base-300: #e8eaed;
+  --color-base-content: #1f1f1f;
+
+  --color-primary: #1a73e8;
+  --color-primary-content: #ffffff;
+  --color-secondary: #185abc;
+  --color-secondary-content: #ffffff;
+  --color-accent: #00796b;
+  --color-accent-content: #ffffff;
+  --color-neutral: #f1f3f4;
+  --color-neutral-content: #202124;
+
+  --color-info: #1a73e8;
+  --color-info-content: #ffffff;
+  --color-success: #188038;
+  --color-success-content: #ffffff;
+  --color-warning: #a85400;
+  --color-warning-content: #ffffff;
+  --color-error: #d93025;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+@plugin 'daisyui/theme' {
+  name: 'github-light';
   default: false;
   prefersdark: false;
   color-scheme: light;
 
-  --color-base-100: #eff1f5;
-  --color-base-200: #e6e9ef;
-  --color-base-300: #dce0e8;
-  --color-base-content: #4c4f69;
+  --color-base-100: #ffffff;
+  --color-base-200: #f6f8fa;
+  --color-base-300: #d0d7de;
+  --color-base-content: #1f2328;
 
-  --color-primary: #8839ef;
-  --color-primary-content: #eff1f5;
-  --color-secondary: #1e66f5;
+  --color-primary: #0969da;
+  --color-primary-content: #ffffff;
+  --color-secondary: #656d76;
   --color-secondary-content: #ffffff;
-  --color-accent: #179299;
-  --color-accent-content: #11111b;
-  --color-neutral: #ccd0da;
-  --color-neutral-content: #4c4f69;
+  --color-accent: #1a7f37;
+  --color-accent-content: #ffffff;
+  --color-neutral: #f6f8fa;
+  --color-neutral-content: #1f2328;
 
-  --color-info: #209fb5;
-  --color-info-content: #1e1e2e;
-  --color-success: #40a02b;
-  --color-success-content: #1e1e2e;
-  --color-warning: #df8e1d;
-  --color-warning-content: #1e1e2e;
-  --color-error: #d20f39;
-  --color-error-content: #eff1f5;
+  --color-info: #0969da;
+  --color-info-content: #ffffff;
+  --color-success: #1a7f37;
+  --color-success-content: #ffffff;
+  --color-warning: #9a6700;
+  --color-warning-content: #ffffff;
+  --color-error: #cf222e;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+@plugin 'daisyui/theme' {
+  name: 'google-dark';
+  default: false;
+  prefersdark: true;
+  color-scheme: dark;
+
+  --color-base-100: #1f1f1f;
+  --color-base-200: #28292a;
+  --color-base-300: #3c4043;
+  --color-base-content: #e3e3e3;
+
+  --color-primary: #8ab4f8;
+  --color-primary-content: #062e6f;
+  --color-secondary: #a8c7fa;
+  --color-secondary-content: #062e6f;
+  --color-accent: #78d9ec;
+  --color-accent-content: #00363d;
+  --color-neutral: #2d2e30;
+  --color-neutral-content: #e3e3e3;
+
+  --color-info: #8ab4f8;
+  --color-info-content: #062e6f;
+  --color-success: #81c995;
+  --color-success-content: #0d3b1e;
+  --color-warning: #fdd663;
+  --color-warning-content: #3f2e00;
+  --color-error: #f28b82;
+  --color-error-content: #601410;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.5rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 1;
+  --noise: 0;
+}
+@plugin 'daisyui/theme' {
+  name: 'github-dark';
+  default: false;
+  prefersdark: false;
+  color-scheme: dark;
+
+  --color-base-100: #0d1117;
+  --color-base-200: #161b22;
+  --color-base-300: #30363d;
+  --color-base-content: #e6edf3;
+
+  --color-primary: #4493f8;
+  --color-primary-content: #0d1117;
+  --color-secondary: #8b949e;
+  --color-secondary-content: #0d1117;
+  --color-accent: #3fb950;
+  --color-accent-content: #0d1117;
+  --color-neutral: #21262d;
+  --color-neutral-content: #e6edf3;
+
+  --color-info: #58a6ff;
+  --color-info-content: #0d1117;
+  --color-success: #3fb950;
+  --color-success-content: #0d1117;
+  --color-warning: #d29922;
+  --color-warning-content: #0d1117;
+  --color-error: #f85149;
+  --color-error-content: #0d1117;
 
   --radius-selector: 0.5rem;
   --radius-field: 0.375rem;
@@ -42,19 +156,41 @@
   --noise: 0;
 }
 
+@font-face {
+  font-family: 'Google Sans Flex';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/google-sans-flex/files/google-sans-flex-latin-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Roboto Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 700;
+  src: url('@fontsource-variable/roboto-mono/files/roboto-mono-latin-wght-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
+    U+2215, U+FEFF, U+FFFD;
+}
+
 @theme {
   --font-sans:
-    'Maple Mono NF CN', 'Maple Mono NF', 'Maple Mono',
-    'JetBrainsMonoNL Nerd Font', 'JetBrainsMono Nerd Font',
-    'RobotoMono Nerd Font', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', ui-monospace,
-    SFMono-Regular, Menlo, monospace;
+    'Google Sans Flex', 'Google Sans', 'Roboto', -apple-system,
+    BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC',
+    'Microsoft YaHei', sans-serif;
   --font-mono:
-    'Maple Mono NF CN', 'Maple Mono NF', 'Maple Mono',
-    'JetBrainsMonoNL Nerd Font', 'JetBrainsMono Nerd Font',
-    'RobotoMono Nerd Font', 'PingFang SC', 'Hiragino Sans GB',
-    'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', ui-monospace,
-    SFMono-Regular, Menlo, monospace;
+    'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei',
+    monospace;
 }
 
 @font-face {
@@ -153,7 +289,7 @@ option {
   color: var(--color-base-content);
 }
 
-/* Default font - local-first Maple Mono NF CN + bundled offline Maple Mono */
+/* Default font - offline bundled Google Sans Flex + OS CJK fallbacks */
 body {
   font-family: var(--font-sans);
 }

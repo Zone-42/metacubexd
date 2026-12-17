@@ -14,16 +14,29 @@ const configStore = useConfigStore()
 const isExpanded = ref(false)
 const inputRef = ref<HTMLInputElement | null>(null)
 
-const query = computed({
-  get: () => configStore.proxyGroupSearchQueries[props.proxyGroup.name] ?? '',
-  set: (value: string) => {
-    configStore.proxyGroupSearchQueries[props.proxyGroup.name] = value
-  },
+const inputQuery = ref(
+  configStore.proxyGroupSearchQueries[props.proxyGroup.name] ?? '',
+)
+const commitGroupQuery = useDebounceFn((value: string) => {
+  configStore.proxyGroupSearchQueries[props.proxyGroup.name] = value
+}, 150)
+
+watch(inputQuery, (value) => {
+  commitGroupQuery(value)
 })
 
-const showInput = computed(() => isExpanded.value || query.value.length > 0)
+watch(
+  () => configStore.proxyGroupSearchQueries[props.proxyGroup.name] ?? '',
+  (value) => {
+    if (value !== inputQuery.value) inputQuery.value = value
+  },
+)
+
+const showInput = computed(() => isExpanded.value || inputQuery.value.length > 0)
 const hasNoMatch = computed(
-  () => query.value.trim().length > 0 && props.filteredCount === 0,
+  () =>
+    (configStore.proxyGroupSearchQueries[props.proxyGroup.name] ?? '').trim()
+      .length > 0 && props.filteredCount === 0,
 )
 
 function onFocusout(event: FocusEvent) {
@@ -44,7 +57,8 @@ async function expandAndFocus() {
 }
 
 function clearQuery() {
-  query.value = ''
+  inputQuery.value = ''
+  configStore.proxyGroupSearchQueries[props.proxyGroup.name] = ''
   isExpanded.value = false
 }
 </script>
@@ -66,7 +80,7 @@ function clearQuery() {
         <IconSearch :size="14" class="shrink-0 opacity-50" />
         <input
           ref="inputRef"
-          v-model="query"
+          v-model="inputQuery"
           type="text"
           inputmode="search"
           role="searchbox"
@@ -77,7 +91,7 @@ function clearQuery() {
           :data-proxy-group="proxyGroup.name"
         />
         <Button
-          v-if="query.length > 0"
+          v-if="inputQuery.length > 0"
           class="flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-base-content/45 transition-colors duration-200 hover:bg-base-content/10 hover:text-base-content"
           :title="t('clear')"
           :aria-label="t('clear')"

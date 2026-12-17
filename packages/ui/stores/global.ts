@@ -12,6 +12,9 @@ export const useGlobalStore = defineStore('global', () => {
   // Memory data
   const latestMemory = ref<MemoryData | null>(null)
 
+  // Floating GlobalTrafficIndicator expanded state (used to gate /memory WS)
+  const trafficIndicatorExpanded = ref(false)
+
   // Chart history buffers, persisted across page navigation. Deliberately
   // NON-reactive: charts read a snapshot once on mount (via initialData) and
   // are then updated imperatively through addPoint/setData. Deep reactivity
@@ -87,6 +90,7 @@ export const useGlobalStore = defineStore('global', () => {
     rootElement,
     latestTraffic,
     latestMemory,
+    trafficIndicatorExpanded,
     trafficChartHistory,
     memoryChartHistory,
     connectionCountHistory,

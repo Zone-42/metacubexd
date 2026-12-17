@@ -85,25 +85,32 @@ export function useAppearance() {
     ),
   }))
 
-  // Custom font stack: chosen family first, then the default Nerd Font + CJK fallback.
+  // Custom font stack: chosen family first, then OS CJK + sans-serif fallback.
   // This inline stack overrides the .font-twemoji class, so keep Twemoji in front
   // when it is enabled. Its @font-face only covers flag code points.
-  const FONT_FALLBACK = `'Maple Mono NF CN', 'Maple Mono NF', 'Maple Mono', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', ui-monospace, SFMono-Regular, Menlo, monospace`
+  const FONT_FALLBACK = `'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', sans-serif`
+  const MONO_FALLBACK = `'Roboto Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', monospace`
   const rootFontFamily = computed(() => {
     if (!configStore.fontFamily) return ''
     const stack = `${configStore.fontFamily}, ${FONT_FALLBACK}`
     return configStore.enableTwemoji ? `'Twemoji Mozilla', ${stack}` : stack
   })
 
-  // Apply / remove custom font tokens on <html> so font-mono elements and
-  // <Teleport to="body"> overlays also follow the runtime font selection.
+  // Apply / remove custom font tokens on <html> so <Teleport to="body">
+  // overlays also follow the runtime font selection. Keep --font-mono crisp
+  // in Roboto Mono unless the user explicitly selected Roboto Mono as UI font.
   function applyCustomFontTokens() {
     if (!import.meta.client || typeof document === 'undefined') return
     const root = document.documentElement
     if (configStore.fontFamily) {
       const stack = `${configStore.fontFamily}, ${FONT_FALLBACK}`
       root.style.setProperty('--font-sans', stack)
-      root.style.setProperty('--font-mono', stack)
+      root.style.setProperty(
+        '--font-mono',
+        configStore.fontFamily.includes('Roboto Mono')
+          ? `${configStore.fontFamily}, ${MONO_FALLBACK}`
+          : MONO_FALLBACK,
+      )
     } else {
       root.style.removeProperty('--font-sans')
       root.style.removeProperty('--font-mono')

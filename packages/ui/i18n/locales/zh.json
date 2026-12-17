@@ -318,6 +318,7 @@
   "showTrafficIndicator": "显示流量指示器",
   "hideTrafficIndicator": "隐藏流量指示器",
   "currentIP": "当前 IP",
+  "checkIP": "检测 IP",
   "country": "国家",
   "city": "城市",
   "organization": "组织",

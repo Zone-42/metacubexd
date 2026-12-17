@@ -36,7 +36,7 @@ export function useConnect() {
 
   function onSuccess(id: string) {
     endpointStore.setSelectedEndpoint(id)
-    router.replace(configStore.defaultPage || '/overview')
+    router.replace(configStore.defaultPage || '/proxies')
   }
 
   // Probe a backend, then save + select it and navigate on success.

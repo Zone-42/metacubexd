@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Middleware } from '@floating-ui/vue'
-import type { themes } from '~/constants'
 import {
   autoUpdate,
   flip,
@@ -10,14 +9,15 @@ import {
   useFloating,
 } from '@floating-ui/vue'
 import { IconChevronDown } from '@tabler/icons-vue'
+import { THEME_LABELS } from '~/constants'
 
 interface Props {
-  modelValue: (typeof themes)[number]
+  modelValue: keyof typeof THEME_LABELS
 }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{
-  'update:modelValue': [(typeof themes)[number]]
+  'update:modelValue': [keyof typeof THEME_LABELS]
 }>()
 
 // Floating UI setup
@@ -59,7 +59,7 @@ function toggleMenu() {
   isOpen.value = !isOpen.value
 }
 
-function onThemeSelect(theme: (typeof themes)[number]) {
+function onThemeSelect(theme: keyof typeof THEME_LABELS) {
   emit('update:modelValue', theme)
   isOpen.value = false
 }
@@ -88,8 +88,8 @@ onUnmounted(() => {
       class="flex w-full cursor-pointer items-center justify-between gap-2 overflow-hidden rounded-lg border border-base-content/15 bg-base-200/80 px-3 py-1.5 text-sm text-base-content transition-all duration-200 ease-in-out hover:bg-base-content/10"
       @click.stop="toggleMenu"
     >
-      <span class="flex-1 truncate text-left capitalize">{{
-        props.modelValue
+      <span class="flex-1 truncate text-left">{{
+        THEME_LABELS[props.modelValue] ?? props.modelValue
       }}</span>
       <IconChevronDown
         class="size-4 transition-transform duration-[var(--dur-fast)] ease-[var(--ease-soft)]"

@@ -318,6 +318,7 @@
   "showTrafficIndicator": "트래픽 표시기 보이기",
   "hideTrafficIndicator": "트래픽 표시기 숨기기",
   "currentIP": "현재 IP",
+  "checkIP": "IP 확인",
   "country": "국가",
   "city": "도시",
   "organization": "조직",

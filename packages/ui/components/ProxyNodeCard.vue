@@ -198,8 +198,6 @@ function handleLatencyTest() {
       @mouseenter="onMouseEnter"
       @mouseleave="onMouseLeave"
     >
-      <!-- Top-edge light catch (subtle highlight) -->
-      <span aria-hidden="true" class="proxy-card__highlight" />
       <!-- UDP indicator -->
       <div
         v-if="isUDP"
@@ -450,29 +448,6 @@ function handleLatencyTest() {
 }
 .proxy-card--selected:active {
   transform: scale(1);
-}
-
-/* Top-edge light catch — sits above the card body, ignores pointer events */
-.proxy-card__highlight {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, white 14%, transparent) 0%,
-    transparent 30%
-  );
-  mix-blend-mode: overlay;
-  opacity: 0.7;
-  z-index: 2;
-}
-.proxy-card--selected .proxy-card__highlight {
-  background: linear-gradient(
-    180deg,
-    color-mix(in oklab, white 22%, transparent) 0%,
-    transparent 35%
-  );
 }
 
 @keyframes testingPulse {

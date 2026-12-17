@@ -318,6 +318,7 @@
   "showTrafficIndicator": "إظهار مؤشر حركة المرور",
   "hideTrafficIndicator": "إخفاء مؤشر حركة المرور",
   "currentIP": "عنوان IP الحالي",
+  "checkIP": "فحص IP",
   "country": "الدولة",
   "city": "المدينة",
   "organization": "المنظمة",
